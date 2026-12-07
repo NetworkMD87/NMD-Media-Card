@@ -1,16 +1,32 @@
 # NMD Media Card roadmap
 
-Last updated: 2026-11-24
+Last updated: 2026-12-07
 
 ## 🎯 Next up
 
-[RM-023 — Enrich Silo titles and episode details](#rm-023-enrich-silo-titles-and-episode-details) — **Ready for the next session.** In Termix, upload `nmd-media-card-silo-setup-2026-11-24.zip` from `output/install/` to Home Assistant’s `/homeassistant` folder. Resume the installation one step at a time.
+[RM-023 — Enrich Silo titles and episode details](#rm-023-enrich-silo-titles-and-episode-details) — **Awaiting owner installation.** In Termix, upload `nmd-media-card-silo-setup-2026-11-24.zip` from `output/install/` to Home Assistant’s `/homeassistant` folder. Resume the installation one step at a time.
 
 [RM-021 — Crop right-edge artwork overlays](#rm-021-crop-right-edge-artwork-overlays) — **Included in the same ZIP.** After the update, verify the crop against the original marked artwork.
 
 [RM-022 — Diagnose and resolve Silo playback controls](#rm-022-diagnose-and-resolve-silo-playback-controls) remains paused until the owner resumes. Start with the unrun read-only Android TV Remote/ADB entity inventory. The remaining order is [Plex source qualification](#rm-011-finish-plex-silo-and-emby-validation), then [TiviMate guide-tuning evidence](#rm-007-build-and-qualify-the-banner-observer). The broader device/companion investigation remains [deferred](#rm-020-establish-what-adb-and-a-device-companion-can-observe).
 
-Roadmap maintenance does not approve new helpers, configuration changes, deployment or publication.
+---
+
+## 📋 Current installation and artwork check
+
+### RM-023: Enrich Silo titles and episode details
+
+- [x] **Layout preview accepted — 18 November.** The owner approved the series title and compact season, episode and title line at both widths, with the artwork crop and no synopsis. Movies retain the title-only layout. [Preview evidence](VERIFICATION.md#silo-episode-preview-and-upstream-api-check--18-november-2026).
+- **Living Room source — 18 November:** the installed players supplied a Silo title and item ID. The Silo catalogue matched the ID and returned the missing episode fields. The owner confirmed both Shields share an account and the main profile can see the household’s libraries. [Live read-only evidence](VERIFICATION.md#living-room-silo-episode-source-check--18-november-2026).
+- [x] **Saved-key lookup passed — 24 November.** The owner used the saved key and main profile for a read-only lookup of the current Living Room item. The returned ID matched and all four episode fields were present. [Scoped-key evidence](VERIFICATION.md#silo-catalogue-key-check--24-november-2026).
+- [x] **One-time Home Assistant setup built and packaged locally — 24 November.** Add NMD Silo in Devices & services, enter the saved `catalog:read` key and choose the main profile. The card matches results to players already listed in `devices`. Local checks covered three configured rooms. [Local and package verification](VERIFICATION.md#one-time-silo-setup-and-automatic-room-matching--24-november-2026).
+- [ ] **Install and verify next session.** The earlier files were extracted, the manual sensor was never configured, and the owner removed the two trial secrets. Replace the trial integration files with the revised package, add NMD Silo from the integration screen and switch the dashboard resource. Keep the previous working resource available for rollback. Check a real Living Room episode and the [artwork crop](#rm-021-crop-right-edge-artwork-overlays) together.
+- [ ] **Complete installed acceptance.** Verify correct episode details, movie fallback, missing fields, viewer profile switches, item/app changes, reconnects and late or failed lookups. Check Snug and simultaneous players with [RM-012](#rm-012-qualify-snug-and-two-device-isolation). Artwork, progress and the existing control target must follow the correct player. [RM-022](#rm-022-diagnose-and-resolve-silo-playback-controls) owns the separate pause fault.
+
+### RM-021: Crop right-edge artwork overlays
+
+- [x] **Implemented and preview accepted — 18 November.** At 455px desktop and 320px phone widths, the crop hid the simulated marks and held the logo, title and control in place. Unmarked artwork and wrapped titles also passed local checks. [Local preview evidence](VERIFICATION.md#right-edge-artwork-crop-preview--18-november-2026).
+- [ ] **Installed acceptance:** after the RM-023 update, check the original marked artwork on the installed dashboard. The local crop removed about 10% from the right edge of the marked sample. Tall, narrow cards can crop further to fill the artwork area.
 
 ---
 
@@ -24,28 +40,66 @@ Roadmap maintenance does not approve new helpers, configuration changes, deploym
 - **API candidate — 3 November:** the server advertises pause/resume/stop/message/terminate, and the owner-selected Android TV session reports `has_playback_control: true`. No command was sent; neither successful control nor a fix for the Cast route is established. The server command path can end an unacknowledged session, so keep command qualification separate from metadata reads. [API evidence and limits](VERIFICATION.md#silo-api-metadata-feasibility--3-november-2026).
 - [ ] Test a verified existing control route during an owner-arranged playback session; record actual pause/resume and HA state feedback. Keeping Cast metadata with Android TV Remote/ADB controls is a recommendation only. Inspect the universal player's configuration before proposing a bounded correction; no fallback, new integration or live configuration change is approved or implemented.
   Done when: the cause or demonstrated transport limitation is documented, any separately approved correction is verified through the installed card for pause and resume, title/artwork/progress remain correct, and relevant existing playback controls still work. Keep unresolved app/device coverage explicit; local mock actions alone do not close this issue.
+- The owner confirmed on 7 December that Shield reporting to Home Assistant was restored and the card was not the cause. That resolves the reporting incident. The separate pause/resume check above still needs a playback test.
 
 ---
 
-## 🎨 Approved visual follow-up
+## 🔧 Audit findings awaiting fix approval
 
-### RM-021: Crop right-edge artwork overlays
+The 7 December audit used local simulations and Chrome. The two playback defects are the recommended first fixes if repair work is approved.
 
-- [x] **Implemented and preview accepted — 18 November.** At 455px desktop and 320px phone widths, the crop hid the simulated marks and held the logo, title and control in place. Unmarked artwork and wrapped titles also passed local checks. [Local preview evidence](VERIFICATION.md#right-edge-artwork-crop-preview--18-november-2026).
-- [ ] **Installed acceptance:** after the RM-023 update, check the original marked artwork on the installed dashboard. The local crop removed about 10% from the right edge of the marked sample. Tall, narrow cards can crop further to fill the artwork area.
+### RM-025: Prevent old programme details after an item change
+
+- [ ] **High priority.** In a local Plex-to-Emby transition, a new item ID made the card display the previous series, episode and progress. A later movie title still lost out to the retained series name.
+  Verify staged app and item updates clear unsupported fields, accept fresh details independently and preserve same-app resume. [Media model](src/media-model.js)
+
+### RM-026: Stop showing live progress and controls while disconnected
+
+- [ ] **High priority.** With the dashboard disconnected in a local test, elapsed time advanced by a minute and Pause still called the service handler.
+  Agree how to label last-known playback. Verify progress freezes, clicks send no commands, and fresh player state restores the correct controls after reconnect. [Card lifecycle and controls](src/card.js)
+
+### RM-027: Recover Silo lookups and report the right setup error
+
+- [ ] Retry temporary failures for the same episode. A simulated HTTP 408 suppressed details until the item changed, while 503 retried successfully.
+- [ ] Distinguish a wrong endpoint or malformed response from a rejected key during setup. Verify a revoked key prompts the owner once to reconnect the account, while movies and missing catalogue items fall back quietly. [Catalogue client](custom_components/nmd_silo/catalogue.py) · [Setup flow](custom_components/nmd_silo/config_flow.py)
+
+### RM-028: Refresh episode details when Silo settings change
+
+- [ ] In an open dashboard, discard cached details after a profile change or integration disable. Repeat the lookup when the integration becomes available again, even when the same episode remains paused. Cover both an old successful lookup and an empty result during reload. [Card lookup](src/card.js) · [Current refresh instructions](README.md#silo-episode-details)
+
+### RM-029: Make room status and control errors accessible
+
+- [ ] Separate room and state in idle announcements and include visible playback state and app in active-room button names. Verify both in the accessibility tree and with a screen reader. Local Chrome exposed “Living roomIdle” and omitted state and app from preview buttons.
+- [ ] Raise service-error text contrast in the light preview from about 3.04:1 to at least 4.5:1 and check dark mode. Use RM-013 for installed theme and touch-device acceptance. [Card labels](src/card.js) · [Error styles](src/styles.js)
 
 ---
 
-## 📋 Approved Silo metadata follow-up
+## 🧪 Remaining live acceptance
 
-### RM-023: Enrich Silo titles and episode details
+### RM-011: Finish Plex, Silo and Emby validation
 
-- [x] **Layout preview accepted — 18 November.** The owner approved the series title and compact season, episode and title line at both widths, with the artwork crop and no synopsis. Movies retain the title-only layout. [Preview evidence](VERIFICATION.md#silo-episode-preview-and-upstream-api-check--18-november-2026).
-- **Living Room source — 18 November:** the installed players supplied a Silo title and item ID. The Silo catalogue matched the ID and returned the missing episode fields. The owner confirmed both Shields share an account and the main profile can see the household’s libraries. [Live read-only evidence](VERIFICATION.md#living-room-silo-episode-source-check--18-november-2026).
-- [x] **Saved-key lookup passed — 24 November.** The owner used the saved key and main profile for a read-only lookup of the current Living Room item. The returned ID matched and all four episode fields were present. [Scoped-key evidence](VERIFICATION.md#silo-catalogue-key-check--24-november-2026).
-- [x] **One-time Home Assistant setup built and packaged locally — 24 November.** Add NMD Silo in Devices & services, enter the saved `catalog:read` key and choose the main profile. The card matches results to players already listed in `devices`. Local checks covered three configured rooms. [Local and package verification](VERIFICATION.md#one-time-silo-setup-and-automatic-room-matching--24-november-2026).
-- [ ] **Install and verify next session.** The earlier files were extracted, the manual sensor was never configured, and the owner removed the two trial secrets. Replace the trial integration files with the revised package, add NMD Silo from the integration screen and switch the dashboard resource. Keep the previous working resource available for rollback. Check a real Living Room episode and the [artwork crop](#rm-021-crop-right-edge-artwork-overlays) together.
-- [ ] **Complete installed acceptance.** Verify correct episode details, movie fallback, missing fields, viewer profile switches, item/app changes, reconnects and late or failed lookups. Check Snug and simultaneous players with [RM-012](#rm-012-qualify-snug-and-two-device-isolation). Artwork, progress and the existing control target must follow the correct player. [RM-022](#rm-022-diagnose-and-resolve-silo-playback-controls) owns the separate pause fault.
+- **Silo:** the installed card showed a movie title, artwork and progress. The saved key passed one episode lookup and the one-time setup is packaged locally. [RM-023](#rm-023-enrich-silo-titles-and-episode-details) tracks installed episode and transition checks. [RM-022](#rm-022-diagnose-and-resolve-silo-playback-controls) tracks the paused control investigation. [Movie playback evidence](VERIFICATION.md#silo-playback-source-check--19-october-2026) · [Installed appearance](VERIFICATION.md#polish-install-package--19-october-2026).
+- [ ] **Investigate Emby metadata:** perform the same field/source comparison for movie and episode playback; record what the card can already use, what needs a bounded mapping change and what would require additional setup.
+  Done when, for each app: record available/missing fields, source and app/device versions, freshness across item/app changes, and practical card uses with setup/access limitations. Prefer existing ordinary-user sources; document gaps without assuming unavailable data or approving new integrations, credentials, helpers or UI changes. Full Android/companion investigation remains deferred under RM-020.
+- [ ] **Plex title source unresolved:** three owner-run HA readings and two serial-verified direct raw Cast checks on 12 October found empty titles and no recognised series/episode details. Movie and episode receiver replies both had movie metadata type, artwork/progress and a library metadata reference; no recognised title fields were found in custom data. This does not qualify every possible vendor field or other Android source. Existing standard Cast fields cannot supply titles in these samples; a lookup/setup decision remains separate. [Entity comparison](VERIFICATION.md#plex-movie-and-episode-ha-field-check--12-october-2026) · [Raw Cast evidence and limits](VERIFICATION.md#plex-raw-cast-status-check--12-october-2026).
+  Earlier passive session-description/playback-UI sources were empty. Use RM-020 for full Android metadata/callback access; it remains deferred. Empty observations do not rule out every metadata key, and an overlay is not continuous delivery. [Earlier Plex evidence](VERIFICATION.md#plex-entity-comparison--11-october-2026) · [Source limits](VERIFICATION.md#plex-title-source-availability--11-october-2026).
+- [ ] If existing sources are insufficient, seek a decision on protected known-item lookup using deliberately authorised credentials, explicit server/item association and server discovery; prefer an approved HA-side location. Never place tokens in dashboard configuration or extract artwork tokens.
+  Done when: a movie and episode resolve correctly; inaccessible items, wrong servers and delayed results after device/app/session/item changes are rejected; failures preserve working artwork/progress/controls. Bind requests to device, app/session generation, server and item; titles, images, duration and friendly names are insufficient identifiers.
+  Ordinary-user access is the priority. The separate non-admin account test is on hold; no account creation is required and shared-user compatibility remains unknown. Rank existing HA/Cast, known-item lookup, qualified Plex Companion timeline discovery/binding/authentication, fuller Android metadata where needed, then the admin-only HA integration as last fallback. No candidate is qualified. [Investigation and owner decisions](VERIFICATION.md#plex-ordinary-user-source-investigation--11-october-2026).
+- [ ] **Awaiting installed HA testing:** exercise the RM-016 fix through actual Plex/Silo/Emby transitions, missing titles, playback controls and failure fallbacks; record app/device versions separately from synthetic checks.
+
+### RM-012: Qualify Snug and two-device isolation
+
+- [ ] **Deferred until a viewing-free test is arranged:** verify Snug identity and qualify playback, logos, controls and metadata separately; keep room observations and connection histories independent.
+  Done when: simultaneous players, selection changes and delayed/duplicate/stale responses preserve metadata and explicit control targets, including any approved enrichment bound to its originating device/session. Snug has not been tested for this card.
+
+### RM-013: Complete real dashboard and touch-device acceptance
+
+- **Locally verified — 19 October:** approved title/artwork/control polish passed 27 model tests, 30 existing browser checks, focused font-failure/motion/control checks and independent code review. Installed functional and phone/tablet acceptance remain open; desktop appearance acceptance is recorded below. [Evidence](VERIFICATION.md#title-and-playback-polish--19-october-2026).
+- **Installed appearance accepted; controls unresolved — 19 October:** after extracting all 14 files and following the resource switch/reload steps, owner screenshots show the updated title, brighter artwork, removed generic detail and translucent control; owner says it looks much better. This establishes desktop visual acceptance, not independent font/network verification. Pause failed in the owner's Silo test; [RM-022](#rm-022-diagnose-and-resolve-silo-playback-controls) owns that investigation. [Install handoff](VERIFICATION.md#polish-install-package--19-october-2026).
+- [ ] **Awaiting installed phone/tablet testing:** qualify light/dark themes, room switching, multiple active rooms, realistic/long/missing metadata, unavailable entities and failing controls. Only initial desktop HA evidence exists.
+- [ ] Qualify keyboard/screen-reader use, focus retention, touch targets and narrow layouts in installed HA; local 320px/44px checks do not establish physical or assistive-technology acceptance.
+- [ ] Qualify HA lifecycle/reconfiguration/reconnect, pending/failed service calls, malformed/missing progress and timestamps, and actual app transitions with RM-016. Retain duplicate-action protection, explicit entity targets, image fallbacks and disconnect cleanup; add coverage only for newly reproduced gaps. No timer leak was found in the audit.
 
 ---
 
@@ -109,41 +163,7 @@ The finite ADB-first trial was approved under [RM-006](#rm-006-decide-on-the-liv
 
 ---
 
-## 🧪 Remaining live acceptance
-
-### RM-011: Finish Plex, Silo and Emby validation
-
-- **Silo:** the installed card showed a movie title, artwork and progress. The saved key passed one episode lookup and the one-time setup is packaged locally. [RM-023](#rm-023-enrich-silo-titles-and-episode-details) tracks installed episode and transition checks. [RM-022](#rm-022-diagnose-and-resolve-silo-playback-controls) tracks the paused control investigation. [Movie playback evidence](VERIFICATION.md#silo-playback-source-check--19-october-2026) · [Installed appearance](VERIFICATION.md#polish-install-package--19-october-2026).
-- [ ] **Investigate Emby metadata:** perform the same field/source comparison for movie and episode playback; record what the card can already use, what needs a bounded mapping change and what would require additional setup.
-  Done when, for each app: record available/missing fields, source and app/device versions, freshness across item/app changes, and practical card uses with setup/access limitations. Prefer existing ordinary-user sources; document gaps without assuming unavailable data or approving new integrations, credentials, helpers or UI changes. Full Android/companion investigation remains deferred under RM-020.
-- [ ] **Plex title source unresolved:** three owner-run HA readings and two serial-verified direct raw Cast checks on 12 October found empty titles and no recognised series/episode details. Movie and episode receiver replies both had movie metadata type, artwork/progress and a library metadata reference; no recognised title fields were found in custom data. This does not qualify every possible vendor field or other Android source. Existing standard Cast fields cannot supply titles in these samples; a lookup/setup decision remains separate. [Entity comparison](VERIFICATION.md#plex-movie-and-episode-ha-field-check--12-october-2026) · [Raw Cast evidence and limits](VERIFICATION.md#plex-raw-cast-status-check--12-october-2026).
-  Earlier passive session-description/playback-UI sources were empty. Use RM-020 for full Android metadata/callback access; it remains deferred. Empty observations do not rule out every metadata key, and an overlay is not continuous delivery. [Earlier Plex evidence](VERIFICATION.md#plex-entity-comparison--11-october-2026) · [Source limits](VERIFICATION.md#plex-title-source-availability--11-october-2026).
-- [ ] If existing sources are insufficient, seek a decision on protected known-item lookup using deliberately authorised credentials, explicit server/item association and server discovery; prefer an approved HA-side location. Never place tokens in dashboard configuration or extract artwork tokens.
-  Done when: a movie and episode resolve correctly; inaccessible items, wrong servers and delayed results after device/app/session/item changes are rejected; failures preserve working artwork/progress/controls. Bind requests to device, app/session generation, server and item; titles, images, duration and friendly names are insufficient identifiers.
-  Ordinary-user access is the priority. The separate non-admin account test is on hold; no account creation is required and shared-user compatibility remains unknown. Rank existing HA/Cast, known-item lookup, qualified Plex Companion timeline discovery/binding/authentication, fuller Android metadata where needed, then the admin-only HA integration as last fallback. No candidate is qualified. [Investigation and owner decisions](VERIFICATION.md#plex-ordinary-user-source-investigation--11-october-2026).
-- [ ] **Awaiting installed HA testing:** exercise the RM-016 fix through actual Plex/Silo/Emby transitions, missing titles, playback controls and failure fallbacks; record app/device versions separately from synthetic checks.
-
-### RM-012: Qualify Snug and two-device isolation
-
-- [ ] **Deferred until a viewing-free test is arranged:** verify Snug identity and qualify playback, logos, controls and metadata separately; keep room observations and connection histories independent.
-  Done when: simultaneous players, selection changes and delayed/duplicate/stale responses preserve metadata and explicit control targets, including any approved enrichment bound to its originating device/session. Snug has not been tested for this card.
-
-### RM-013: Complete real dashboard and touch-device acceptance
-
-- **Locally verified — 19 October:** approved title/artwork/control polish passed 27 model tests, 30 existing browser checks, focused font-failure/motion/control checks and independent code review. Installed functional and phone/tablet acceptance remain open; desktop appearance acceptance is recorded below. [Evidence](VERIFICATION.md#title-and-playback-polish--19-october-2026).
-- **Installed appearance accepted; controls unresolved — 19 October:** after extracting all 14 files and following the resource switch/reload steps, owner screenshots show the updated title, brighter artwork, removed generic detail and translucent control; owner says it looks much better. This establishes desktop visual acceptance, not independent font/network verification. Pause failed in the owner's Silo test; [RM-022](#rm-022-diagnose-and-resolve-silo-playback-controls) owns that investigation. [Install handoff](VERIFICATION.md#polish-install-package--19-october-2026).
-- [ ] **Awaiting installed phone/tablet testing:** qualify light/dark themes, room switching, multiple active rooms, realistic/long/missing metadata, unavailable entities and failing controls. Only initial desktop HA evidence exists.
-- [ ] Qualify keyboard/screen-reader use, focus retention, touch targets and narrow layouts in installed HA; local 320px/44px checks do not establish physical or assistive-technology acceptance.
-- [ ] Qualify HA lifecycle/reconfiguration/reconnect, pending/failed service calls, malformed/missing progress and timestamps, and actual app transitions with RM-016. Retain duplicate-action protection, explicit entity targets, image fallbacks and disconnect cleanup; add coverage only for newly reproduced gaps. No timer leak was found in the audit.
-
----
-
-## 💭 Later / proposed
-
-### RM-024: Discover TVs and streaming players automatically
-
-- [ ] **Requested — 24 November.** Automatically find eligible TV and streaming-player entities that Home Assistant already knows about, including rooms beyond Living Room and Snug. Today, the `devices` list can hold any number of rooms, and each player is added manually. RM-023 automatically matches Silo details within that list.
-  Done when: eligible players appear without editing YAML for each one, the same physical player appears once when Cast, Remote and Universal integrations overlap, unrelated speakers and helper entities are excluded, and existing explicit selections and control targets remain valid. Confirm room naming and how the owner can exclude or override a detected player before implementation.
+## 📦 Distribution after defect and compatibility checks
 
 ### RM-014: Prepare a supported distribution
 
@@ -153,17 +173,28 @@ The finite ADB-first trial was approved under [RM-006](#rm-006-decide-on-the-liv
 - [ ] Resolve TiviMate redistribution permission and include [asset notices](assets/NOTICE.md) and the restrictive custom [licence](LICENSE); local logo acceptance is not redistribution approval.
 - [ ] Document reproducible maintainer/offline-research checks and prerequisites; reconcile claims with RM-016/RM-017 and separate local, native HA and physical-device evidence. No npm runtime dependencies were found; packaging does not justify a framework.
   Gates: close confirmed defects and qualify RM-011–RM-013. Publication requires a separate owner request; the source checkpoint is not a stable release.
+- [ ] Reproduce the Silo-enabled build from a clean checkout. On 7 December all 20 entries in the owner setup ZIP matched the local workspace, but the integration and its Python tests were untracked and the matching frontend changes were uncommitted. Verify the intended runtime files and offline tests from the same revision, with the font handled under the distribution terms above.
+
+---
+
+## 💭 Later / proposed
+
+### RM-024: Discover TVs and streaming players automatically
+
+- [ ] **Requested — 24 November.** Automatically find eligible TV and streaming-player entities that Home Assistant already knows about, including rooms beyond Living Room and Snug. Today, the `devices` list can hold any number of rooms, and each player is added manually. RM-023 automatically matches Silo details within that list.
+  Done when: eligible players appear without editing YAML for each one, the same physical player appears once when Cast, Remote and Universal integrations overlap, unrelated speakers and helper entities are excluded, and existing explicit selections and control targets remain valid. Confirm room naming and how the owner can rename, exclude or override a detected player before implementation.
+
+### RM-015: Decide on optional product improvements
+
+- [ ] **Room selection proposal:** Let a newly playing room replace an automatically featured app-only room. Keep a room the user explicitly selected while it remains active. Agree the behavior before changing the [current selection rule](DESIGN-DECISIONS.md#first-local-implementation-boundaries).
+- [ ] **Unapproved:** assess a visual card editor, extra controls, expansion and alternative layouts for many active devices. Rooms are still listed in the card YAML. The optional Silo connection has its own Home Assistant setup. [Design boundaries](DESIGN-DECISIONS.md#still-proposals-or-unresolved).
+- [ ] After RM-020, assess optional companion benefits: faster playback/progress, other-app metadata, device pairing, connection/permission/freshness health, privacy-conscious diagnostics, supported playback/seek/next/previous actions and automation signals tied to confirmed playback.
+  Prefer a small optional companion feeding the existing card only if evidence supports it; these are candidates, not promises. Broader interfaces, controls and workflows need separate scope/experience approval.
 
 ### RM-019: Measure update cost before considering optimisation
 
 - [ ] **Lower-priority proposal:** profile realistic multi-room HA update traffic; the card rebuilds/hashes rooms on each update, but no performance problem was demonstrated.
   Done when: measured update/render cost and responsiveness justify any bounded optimisation while preserving lifecycle cleanup, room isolation and correctness. No speculative refactor.
-
-### RM-015: Decide on optional product improvements
-
-- [ ] **Unapproved:** assess a visual card editor, extra controls, expansion and alternative layouts for many active devices. Rooms are still listed in the card YAML. The optional Silo connection has its own Home Assistant setup. [Design boundaries](DESIGN-DECISIONS.md#still-proposals-or-unresolved).
-- [ ] After RM-020, assess optional companion benefits: faster playback/progress, other-app metadata, device pairing, connection/permission/freshness health, privacy-conscious diagnostics, supported playback/seek/next/previous actions and automation signals tied to confirmed playback.
-  Prefer a small optional companion feeding the existing card only if evidence supports it; these are candidates, not promises. Broader interfaces, controls and workflows need separate scope/experience approval.
 
 ---
 
@@ -178,36 +209,37 @@ The finite ADB-first trial was approved under [RM-006](#rm-006-decide-on-the-liv
 
 - [x] **Locally verified — 12 October 2026.** Corrected empty-gap provenance and independent artwork freshness; historical claims were reconciled.
   26 model and 30 browser checks plus independent model review passed; source is committed as `4c1bab6`. Installed HA acceptance remains under RM-011/RM-013. [Fix evidence](VERIFICATION.md#stale-metadata-correction--12-october-2026).
+  The [staged item-change defect](#rm-025-prevent-old-programme-details-after-an-item-change) remains open.
 
 ### RM-006: Decide on the Living Room banner-observer prototype
 
 - [x] **ADB-first finite trial approved — 11 October 2026.** Existing ADB access comes before helpers; measured benefit and manageable ordinary-user setup gate further choices.
   This approves the bounded trial direction, not a permanent helper or new presentation. [Trial evidence and limits](VERIFICATION.md#adb-first-capture-trial--11-october-2026).
 
-### RM-001: Implement the approved compact multi-room card locally
+### RM-005: Commit and push the source/research checkpoint
 
-- [x] **Completed locally — 7 October 2026.** Featured room, active-room previews, honest fallbacks and supported controls passed initial automated/browser checks.
-  Local sample evidence only. [Details](VERIFICATION.md#passed).
-
-### RM-002: Install and mount the card in Living Room Home Assistant
-
-- [x] **Completed — 11 October 2026.** Owner confirmed registration and live idle/Plex/TiviMate rendering; TiviMate pause/resume worked.
-  Broader device/app acceptance remains open. [Live evidence](VERIFICATION.md#owner-assisted-live-checks--11-october-2026-in-progress).
-
-### RM-003: Add the requested app logos and remove duplicate app headings
-
-- [x] **Completed — 11 October 2026.** Selected rounded TiviMate symbol, Silo icon and existing Plex/Emby assets were included; 19 model and 25 browser checks passed.
-  Owner confirmed TiviMate's live appearance. Broader playback and compatibility are tracked in RM-011. [Logo evidence](VERIFICATION.md#official-logo-revision--11-october-2026).
+- [x] **Completed — 11 October 2026.** [Commit 473deff](https://github.com/NetworkMD87/NMD-Media-Card/commit/473deff4d849a962737ce74b12d5d15e2b41d86d) reached `main`; 19 source and 29 mocked-network research checks passed.
+  Credentials/private captures were excluded; no helper or stable release was delivered. [Checkpoint evidence](VERIFICATION.md#follow-up-architecture-investigation--11-october-2026).
 
 ### RM-004: Establish bounded TiviMate/provider metadata feasibility
 
 - [x] **Bounded investigation completed — 11 October 2026.** Playback-banner text is readable; guide focus is not playback identity. Provider catalogue/logo/guide were owner-verified.
   Automatic tracking is unresolved. [Device evidence](VERIFICATION.md#channel-association-banner-freshness-and-logos--11-october-2026) · [Provider evidence](VERIFICATION.md#xtream-metadata-probe-preparation--11-october-2026).
 
-### RM-005: Commit and push the source/research checkpoint
+### RM-003: Add the requested app logos and remove duplicate app headings
 
-- [x] **Completed — 11 October 2026.** [Commit 473deff](https://github.com/NetworkMD87/NMD-Media-Card/commit/473deff4d849a962737ce74b12d5d15e2b41d86d) reached `main`; 19 source and 29 mocked-network research checks passed.
-  Credentials/private captures were excluded; no helper or stable release was delivered. [Checkpoint evidence](VERIFICATION.md#follow-up-architecture-investigation--11-october-2026).
+- [x] **Completed — 11 October 2026.** Selected rounded TiviMate symbol, Silo icon and existing Plex/Emby assets were included; 19 model and 25 browser checks passed.
+  Owner confirmed TiviMate's live appearance. Broader playback and compatibility are tracked in RM-011. [Logo evidence](VERIFICATION.md#official-logo-revision--11-october-2026).
+
+### RM-002: Install and mount the card in Living Room Home Assistant
+
+- [x] **Completed — 11 October 2026.** Owner confirmed registration and live idle/Plex/TiviMate rendering; TiviMate pause/resume worked.
+  Broader device/app acceptance remains open. [Live evidence](VERIFICATION.md#owner-assisted-live-checks--11-october-2026-in-progress).
+
+### RM-001: Implement the approved compact multi-room card locally
+
+- [x] **Completed locally — 7 October 2026.** Featured room, active-room previews, honest fallbacks and supported controls passed initial automated/browser checks.
+  Local sample evidence only. [Details](VERIFICATION.md#passed).
 
 ---
 
