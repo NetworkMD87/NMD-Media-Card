@@ -505,10 +505,28 @@ The owner reported recovery on 7 December. Reporting later failed again while Sp
 Serial checks distinguished the two Shields. Both ran Silo 1.2.0 (updated 1 December) and Google Cast 3.74.1015734857.04 (updated 2 December on Snug and 6 December in Living Room). Only Cast updates were removed. ADB confirmed 1.61.329909 enabled on each.
 
 - **Snug** — The owner confirmed recovery. The installed card showed Playing, the programme title, artwork and 46:59 of 58:00. The visible pause button does not establish working controls or episode enrichment.
-- **Living Room** — Rollback verified. Playback reporting still awaits owner confirmation. The Snug result implicates the Cast update, but the exact failure mechanism remains unknown.
+- **Reporting restored** — Both original Cast entities became unavailable after restart. The owner matched replacement devices by Cast identifier, restored the original entity names and areas, and removed the obsolete records. Both mappings survived a further restart. The cause of the identifier changes is unknown. Restoring state can trigger dependent automations.
 - **Updates** — The Snug Play Store listing offered Update with no per-app toggle, including via Menu. Global settings were unchanged and their state was not verified. The owner plans to skip Cast during manual updates.
 
 A Cast status request launched the default receiver and interrupted playback during diagnosis. Avoid active receiver probes during viewing. Use existing Home Assistant states for the display check.
+
+## Installed Silo setup
+
+On 16 December 2026 the owner verified the uploaded archive checksum, compared the trial integration backup and extracted all 20 files. Both installed directories matched staging. After restart the owner configured NMD Silo 0.2.0 and switched the dashboard JavaScript module. Retain the previous module and integration backup until installed checks pass and rollback is no longer needed.
+
+## Simultaneous Silo playback
+
+On 16 December 2026 owner screenshots showed a movie and an episode on separate players. The owner confirmed independent progress and correct artwork across room switches. Changing series updated the title, season, episode number, episode name and artwork. Switching to a movie cleared the episode line. Ending playback cleared the idle player's details while the other movie continued.
+
+These observations cover the settled display. They do not establish the metadata source, transient behaviour during loading, delayed response handling or control isolation. The owner accepted episode coverage on one player.
+
+## Silo playback control tests
+
+On 16 December 2026 the owner reported that Pause and Play briefly showed a spinner but did not change playback. Direct Home Assistant Cast actions also reported success without changing playback. Physical pause worked and the card showed Paused with Play available. The universal player configuration reviewed for the earlier case used a single Cast child.
+
+On the verified test device running Silo 1.2.0, a direct ADB Play key changed the active media session from paused to playing at normal speed. Video presentation timestamps and audio counters advanced. A separate Pause key stopped both counters and the session remained paused across two samples three seconds apart. This establishes device-side control only. HA routing and feedback for Android commands remain unverified.
+
+The file log was unavailable. Filtering HA Core logs returned no matching session warning or playback error. This cannot establish whether Cast delivered the commands. The failing component and any previous working Silo Cast control version remain unknown.
 
 ## Silo source checkpoint — 16 December 2026
 
@@ -516,4 +534,4 @@ The 7 December comparison matched all 20 owner ZIP entries to the workspace, whi
 
 Both the workspace and a clean Git index export passed 32 Node model tests, 11 offline Python integration tests and 34 headless Chrome browser checks. After mapping the versioned dashboard folder to the repository root, 19 of 20 files in the 24 November setup ZIP matched the Git index byte for byte. Only `assets/fonts/Satoshi-Bold.woff2` was absent by design. See the [font notice](assets/NOTICE.md#local-title-font).
 
-These checks used simulated playback and Home Assistant data. Installed acceptance, audit fixes and distribution remain open.
+These checks used simulated playback and Home Assistant data. The installed checks above are separate. Full acceptance, audit fixes and distribution remain open.
