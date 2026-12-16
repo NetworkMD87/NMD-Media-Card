@@ -1,6 +1,6 @@
 # NMD Media Card roadmap
 
-Last updated: 2026-12-07
+Last updated: 2026-12-16
 
 ## 🎯 Next up
 
@@ -8,7 +8,7 @@ Last updated: 2026-12-07
 
 [RM-021 — Crop right-edge artwork overlays](#rm-021-crop-right-edge-artwork-overlays) — **Included in the same ZIP.** After the update, verify the crop against the original marked artwork.
 
-[RM-022 — Diagnose and resolve Silo playback controls](#rm-022-diagnose-and-resolve-silo-playback-controls) remains paused until the owner resumes. Start with the unrun read-only Android TV Remote/ADB entity inventory. The remaining order is [Plex source qualification](#rm-011-finish-plex-silo-and-emby-validation), then [TiviMate guide-tuning evidence](#rm-007-build-and-qualify-the-banner-observer). The broader device/companion investigation remains [deferred](#rm-020-establish-what-adb-and-a-device-companion-can-observe).
+[RM-022 — Diagnose and resolve Silo playback controls](#rm-022-diagnose-and-resolve-silo-playback-controls) remains paused until the owner resumes. Confirm which Home Assistant control entity belongs to the Living Room before testing. The remaining order is [Plex source qualification](#rm-011-finish-plex-silo-and-emby-validation), then [TiviMate guide-tuning evidence](#rm-007-build-and-qualify-the-banner-observer). The broader device/companion investigation remains [deferred](#rm-020-establish-what-adb-and-a-device-companion-can-observe).
 
 ---
 
@@ -20,7 +20,7 @@ Last updated: 2026-12-07
 - **Living Room source — 18 November:** the installed players supplied a Silo title and item ID. The Silo catalogue matched the ID and returned the missing episode fields. The owner confirmed both Shields share an account and the main profile can see the household’s libraries. [Live read-only evidence](VERIFICATION.md#living-room-silo-episode-source-check--18-november-2026).
 - [x] **Saved-key lookup passed — 24 November.** The owner used the saved key and main profile for a read-only lookup of the current Living Room item. The returned ID matched and all four episode fields were present. [Scoped-key evidence](VERIFICATION.md#silo-catalogue-key-check--24-november-2026).
 - [x] **One-time Home Assistant setup built and packaged locally — 24 November.** Add NMD Silo in Devices & services, enter the saved `catalog:read` key and choose the main profile. The card matches results to players already listed in `devices`. Local checks covered three configured rooms. [Local and package verification](VERIFICATION.md#one-time-silo-setup-and-automatic-room-matching--24-november-2026).
-- [ ] **Install and verify next session.** The earlier files were extracted, the manual sensor was never configured, and the owner removed the two trial secrets. Replace the trial integration files with the revised package, add NMD Silo from the integration screen and switch the dashboard resource. Keep the previous working resource available for rollback. Check a real Living Room episode and the [artwork crop](#rm-021-crop-right-edge-artwork-overlays) together.
+- [ ] **Install and verify the revised package.** The earlier files were extracted, the manual sensor was never configured, and the owner removed the two trial secrets. Replace the trial integration files with the revised package, add NMD Silo from the integration screen and switch the dashboard resource. Keep the previous working resource available for rollback. Check a real Living Room episode and the [artwork crop](#rm-021-crop-right-edge-artwork-overlays) together.
 - [ ] **Complete installed acceptance.** Verify correct episode details, movie fallback, missing fields, viewer profile switches, item/app changes, reconnects and late or failed lookups. Check Snug and simultaneous players with [RM-012](#rm-012-qualify-snug-and-two-device-isolation). Artwork, progress and the existing control target must follow the correct player. [RM-022](#rm-022-diagnose-and-resolve-silo-playback-controls) owns the separate pause fault.
 
 ### RM-021: Crop right-edge artwork overlays
@@ -36,11 +36,10 @@ Last updated: 2026-12-07
 
 - [ ] **Paused; fault unresolved — 19 October:** neither NMD nor the stock card pauses Silo. Direct `media_player.media_pause` to `media_player.shield_2` (Google Cast) reports HA success but playback continues; the physical remote pauses/resumes correctly. The failure occurs without either card or the universal parent. No control-code regression was found; the exact failing component is unproven.
   [Investigation, source comparison and local/live evidence](VERIFICATION.md#silo-pause-investigation--19-october-2026).
-- [ ] **Next, when the owner resumes:** run the read-only Android TV Remote/ADB entity inventory and identify the Living Room Shield target. The last supplied template was not run; no alternative control route has been tested. [Resume instructions](VERIFICATION.md#silo-pause-resume-point--19-october-2026).
+- [ ] **When resumed**, confirm the Living Room control target in Home Assistant. The [December inventory](VERIFICATION.md#shield-cast-reporting--16-december-2026) showed a blank Remote app and unavailable HA ADB entity. Recheck availability and room mapping before the [control test](VERIFICATION.md#silo-pause-resume-point--19-october-2026).
 - **API candidate — 3 November:** the server advertises pause/resume/stop/message/terminate, and the owner-selected Android TV session reports `has_playback_control: true`. No command was sent; neither successful control nor a fix for the Cast route is established. The server command path can end an unacknowledged session, so keep command qualification separate from metadata reads. [API evidence and limits](VERIFICATION.md#silo-api-metadata-feasibility--3-november-2026).
 - [ ] Test a verified existing control route during an owner-arranged playback session; record actual pause/resume and HA state feedback. Keeping Cast metadata with Android TV Remote/ADB controls is a recommendation only. Inspect the universal player's configuration before proposing a bounded correction; no fallback, new integration or live configuration change is approved or implemented.
   Done when: the cause or demonstrated transport limitation is documented, any separately approved correction is verified through the installed card for pause and resume, title/artwork/progress remain correct, and relevant existing playback controls still work. Keep unresolved app/device coverage explicit; local mock actions alone do not close this issue.
-- The owner confirmed on 7 December that Shield reporting to Home Assistant was restored and the card was not the cause. That resolves the reporting incident. The separate pause/resume check above still needs a playback test.
 
 ---
 
@@ -78,6 +77,8 @@ The 7 December audit used local simulations and Chrome. The two playback defects
 
 ### RM-011: Finish Plex, Silo and Emby validation
 
+- [x] **Rolled back Google Cast on both Shields — 16 December 2026.** Verified factory version `1.61.329909` on both. Keep Cast out of manual updates for now. [Shield evidence](VERIFICATION.md#shield-cast-reporting--16-december-2026).
+- [ ] **Awaiting Living Room playback confirmation.** During normal Silo viewing, check that the installed card shows the correct room, title, artwork and advancing progress after rollback. [Snug results](#rm-012-qualify-snug-and-two-device-isolation) cover one room only.
 - **Silo:** the installed card showed a movie title, artwork and progress. The saved key passed one episode lookup and the one-time setup is packaged locally. [RM-023](#rm-023-enrich-silo-titles-and-episode-details) tracks installed episode and transition checks. [RM-022](#rm-022-diagnose-and-resolve-silo-playback-controls) tracks the paused control investigation. [Movie playback evidence](VERIFICATION.md#silo-playback-source-check--19-october-2026) · [Installed appearance](VERIFICATION.md#polish-install-package--19-october-2026).
 - [ ] **Investigate Emby metadata:** perform the same field/source comparison for movie and episode playback; record what the card can already use, what needs a bounded mapping change and what would require additional setup.
   Done when, for each app: record available/missing fields, source and app/device versions, freshness across item/app changes, and practical card uses with setup/access limitations. Prefer existing ordinary-user sources; document gaps without assuming unavailable data or approving new integrations, credentials, helpers or UI changes. Full Android/companion investigation remains deferred under RM-020.
@@ -90,8 +91,9 @@ The 7 December audit used local simulations and Chrome. The two playback defects
 
 ### RM-012: Qualify Snug and two-device isolation
 
-- [ ] **Deferred until a viewing-free test is arranged:** verify Snug identity and qualify playback, logos, controls and metadata separately; keep room observations and connection histories independent.
-  Done when: simultaneous players, selection changes and delayed/duplicate/stale responses preserve metadata and explicit control targets, including any approved enrichment bound to its originating device/session. Snug has not been tested for this card.
+- [x] **Snug identity and Silo display verified — 16 December 2026.** The owner confirmed the playing state, title, artwork and progress after rollback. [Shield evidence](VERIFICATION.md#shield-cast-reporting--16-december-2026).
+- [ ] **Deferred until a viewing-free test is arranged.** Qualify Snug playback transitions, logos, controls and metadata across apps. Keep room observations and connection histories independent.
+  Done when: simultaneous players, selection changes and delayed/duplicate/stale responses preserve metadata and explicit control targets, including any approved enrichment bound to its originating device/session.
 
 ### RM-013: Complete real dashboard and touch-device acceptance
 
