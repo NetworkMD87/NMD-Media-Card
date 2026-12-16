@@ -17,6 +17,9 @@ const APP_ALIASES = new Map([
   ['tv.emby.embyatv', 'Emby'],
   ['com.mb.android', 'Emby'],
   ['silo', 'Silo'],
+  ['silo android tv', 'Silo'],
+  ['silo tv', 'Silo'],
+  ['org.siloserver.silo', 'Silo'],
   ['tivimate', 'TiviMate'],
   ['ar.tvplayer.tv', 'TiviMate'],
 ]);
@@ -251,6 +254,56 @@ function progressFor(attributes, state, now) {
   };
 }
 
+export function siloPlaybackIdentity(device, entity, platform = null) {
+  if (!entity || !isRecord(entity.attributes)) return null;
+  const attributes = entity.attributes;
+  const state = typeof entity.state === 'string' ? entity.state.toLowerCase() : '';
+  if (device?.state_source === 'app' || attributes.assumed_state === true || platform === 'androidtv_remote') return null;
+  if (!['playing', 'paused', 'buffering'].includes(state)) return null;
+
+  const reportedApp = [attributes.app_name, attributes.app_id]
+    .find(value => typeof value === 'string' && value.trim());
+  if (!reportedApp || knownApp(reportedApp)?.key !== 'silo') return null;
+
+  const contentId = attributes.media_content_id;
+  if (typeof contentId !== 'string' || !contentId.trim()) return null;
+
+  const activeChild = typeof attributes.active_child === 'string' && attributes.active_child.trim()
+    ? attributes.active_child
+    : null;
+  return JSON.stringify([device.entity, contentId, activeChild]);
+}
+
+function verifiedSiloEpisode(device, attributes, sensor, platform, state) {
+  if (!sensor || sensor.state !== 'ready' || !isRecord(sensor.attributes)) return null;
+  if (siloPlaybackIdentity(device, { state, attributes }, platform) === null) return null;
+
+  const contentId = attributes.media_content_id;
+  if (typeof contentId !== 'string' || !contentId.trim()) return null;
+  const metadata = sensor.attributes;
+  if (metadata.source_entity !== device.entity || metadata.source_content_id !== contentId) return null;
+  const activeChild = typeof attributes.active_child === 'string' && attributes.active_child.trim()
+    ? attributes.active_child
+    : null;
+  if (!Object.prototype.hasOwnProperty.call(metadata, 'source_active_child')
+    || metadata.source_active_child !== activeChild) return null;
+
+  const series = metadata.media_series_title;
+  const title = metadata.media_episode_title;
+  const season = finiteNumber(metadata.media_season);
+  const episode = finiteNumber(metadata.media_episode);
+  if (typeof series !== 'string' || !series.trim() || typeof title !== 'string' || !title.trim()
+    || season === null || season < 0 || !Number.isInteger(season)
+    || episode === null || episode < 0 || !Number.isInteger(episode)) return null;
+
+  return {
+    media_series_title: series.trim(),
+    media_episode_title: title.trim(),
+    media_season: season,
+    media_episode: episode,
+  };
+}
+
 function baseResult(device, entity, status) {
   const attributes = isRecord(entity?.attributes) ? entity.attributes : {};
   const entityId = device?.entity ?? entity?.entity_id ?? '';
@@ -276,7 +329,7 @@ function baseResult(device, entity, status) {
 }
 
 /** Convert one configured device and its Home Assistant entity to display data. */
-export function buildDevice(device, entity, { now = Date.now(), previous = null, platform = null } = {}) {
+export function buildDevice(device, entity, { now = Date.now(), previous = null, platform = null, siloMetadata = null } = {}) {
   // History belongs to one configured entity, even if a caller supplies another
   // room's previous model.
   if (previous?.entity !== (device?.entity ?? entity?.entity_id ?? '')) previous = null;
@@ -298,6 +351,7 @@ export function buildDevice(device, entity, { now = Date.now(), previous = null,
   if (rawState === null || rawState === '') state = 'unknown';
   const result = baseResult(device, entity, state);
   const attributes = isRecord(entity.attributes) ? entity.attributes : {};
+  const enrichedSiloEpisode = verifiedSiloEpisode(device, attributes, siloMetadata, platform, state);
   const app = identifyApp(device, attributes, platform);
   const identity = app?.key ?? previous?.appIdentity ?? null;
   const signature = result.metadataSignature;
@@ -362,18 +416,21 @@ export function buildDevice(device, entity, { now = Date.now(), previous = null,
 
   const metadataStale = result.metadataStale;
 
-  const candidateTitle = typeof attributes.media_series_title === 'string' && attributes.media_series_title.trim()
-    ? attributes.media_series_title
+  const presentationAttributes = enrichedSiloEpisode
+    ? { ...attributes, ...enrichedSiloEpisode }
+    : attributes;
+  const candidateTitle = typeof presentationAttributes.media_series_title === 'string' && presentationAttributes.media_series_title.trim()
+    ? presentationAttributes.media_series_title
     : attributes.media_title;
-  const detail = metadataDetail(attributes);
+  const detail = metadataDetail(presentationAttributes);
   const hasTitle = typeof candidateTitle === 'string' && Boolean(candidateTitle.trim());
   if (state === 'playing' || state === 'paused' || state === 'buffering' || state === 'on') {
     result.titleIsAppFallback = !metadataStale && !hasTitle && Boolean(app);
-    result.title = metadataStale ? (state === 'on' ? (device?.name ?? 'Media player on') : 'Media playing')
+    result.title = metadataStale && !enrichedSiloEpisode ? (state === 'on' ? (device?.name ?? 'Media player on') : 'Media playing')
       : (typeof candidateTitle === 'string' && candidateTitle.trim()
         ? candidateTitle.trim()
         : (app?.name ?? (state === 'on' ? (device?.name ?? 'Media player on') : 'Media playing')));
-    result.detail = metadataStale ? 'Programme information unavailable'
+    result.detail = metadataStale && !enrichedSiloEpisode ? 'Programme information unavailable'
       : (detail ?? (hasTitle ? null : 'Programme information unavailable'));
     result.artwork = artworkStale ? null : picture;
     result.progress = metadataStale ? null : progressFor(attributes, state, now);

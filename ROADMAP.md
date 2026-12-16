@@ -175,7 +175,8 @@ The finite ADB-first trial was approved under [RM-006](#rm-006-decide-on-the-liv
 - [ ] Resolve TiviMate redistribution permission and include [asset notices](assets/NOTICE.md) and the restrictive custom [licence](LICENSE); local logo acceptance is not redistribution approval.
 - [ ] Document reproducible maintainer/offline-research checks and prerequisites; reconcile claims with RM-016/RM-017 and separate local, native HA and physical-device evidence. No npm runtime dependencies were found; packaging does not justify a framework.
   Gates: close confirmed defects and qualify RM-011–RM-013. Publication requires a separate owner request; the source checkpoint is not a stable release.
-- [ ] Reproduce the Silo-enabled build from a clean checkout. On 7 December all 20 entries in the owner setup ZIP matched the local workspace, but the integration and its Python tests were untracked and the matching frontend changes were uncommitted. Verify the intended runtime files and offline tests from the same revision, with the font handled under the distribution terms above.
+- [x] **Verified the Silo source checkpoint — 16 December 2026.** All 77 local checks passed from a clean export of the staged files. All 19 tracked setup ZIP entries matched. [Checkpoint evidence](VERIFICATION.md#silo-source-checkpoint--16-december-2026).
+- [ ] Reproduce the install package from a clean checkout once the font distribution decision above is settled. The owner ZIP includes a local Satoshi font excluded from Git.
 
 ---
 

@@ -8,10 +8,10 @@ const assert=(condition,message)=>{if(!condition)throw new Error(message);};
 const tick=()=>new Promise(resolve=>setTimeout(resolve,0));
 const a='media_player.a',b='media_player.b',c='media_player.c';
 const entity=(id,state='playing',attrs={})=>({entity_id:id,state,attributes:{app_name:'Plex',media_title:'Example film',entity_picture:'/demo/horizon.svg',media_duration:100,media_position:30,supported_features:16385,...attrs}});
-let card,states,calls,hass;
-function setup(values,config={type:'custom:nmd-media-card',devices:[{entity:a,name:'Lounge'},{entity:b,name:'Den'}]}){
-  card?.remove();calls=[];states=values;card=document.createElement('nmd-media-card');
-  hass={states,hassUrl:path=>path,callService:async(...args)=>{calls.push(args);}};
+let card,states,calls,hass,wsCalls;
+function setup(values,config={type:'custom:nmd-media-card',devices:[{entity:a,name:'Lounge'},{entity:b,name:'Den'}]}, options={}){
+  card?.remove();calls=[];wsCalls=[];states=values;card=document.createElement('nmd-media-card');
+  hass={states,hassUrl:path=>path,config:{components:options.components??['nmd_silo']},callWS:async message=>{wsCalls.push(message);return options.callWS?options.callWS(message):null;},callService:async(...args)=>{calls.push(args);}};
   card.setConfig(config);card.hass=hass;document.getElementById('fixture').append(card);return card.shadowRoot;
 }
 function refresh(){card.hass={...hass,states};}
@@ -30,6 +30,87 @@ await test('Silo loads its local corner icon with an accessible name and text fa
 await test('An app-only room preview does not repeat its app name',()=>{const r=setup({[a]:entity(a),[b]:entity(b,'playing',{app_name:'TiviMate',media_title:''})});assert(r.querySelector('.other-meta').textContent.includes('TiviMate'),'app identity');assert(r.querySelector('.other-title').textContent==='Programme information unavailable','preview detail');});
 await test('Unavailable and unknown remain separate from idle',()=>{const r=setup({[a]:entity(a,'unknown'),[b]:entity(b,'unavailable')});assert(r.textContent.includes('No confirmed playback'),'uncertain heading');assert(r.textContent.includes('Unknown')&&r.textContent.includes('Unavailable'),'distinct labels');assert(!r.querySelector('.backdrop'),'cleared art');});
 await test('Three active devices are selectable without a two-room limit',()=>{const r=setup({[a]:entity(a),[b]:entity(b),[c]:entity(c)},{devices:[a,b,c]});assert(r.querySelectorAll('.other').length===2,'both extra rooms');r.querySelectorAll('.other')[1].click();assert(card._selected===c,'third selected');});
+await test('Silo episodes link automatically to each matching room, including a third room', async () => {
+  const siloItem = (id, title, child=null) => entity(c, 'playing', {app_name: 'Silo', media_content_id: id, media_title: title, active_child:child});
+  const lounge = entity(a, 'playing', {app_name:'Silo', media_content_id:'episode:lounge', media_title:'Living episode'});
+  const den = entity(b, 'playing', {app_name:'Silo', media_content_id:'episode:den', media_title:'Den episode'});
+  const r = setup({[a]: lounge, [b]: den, [c]: siloItem('episode:guest', 'Guest episode')}, {devices:[a,b,c]}, {callWS: async message => {
+    const item = states[message.entity_id].attributes.media_content_id;
+    return {state:'ready',attributes:{source_entity:message.entity_id,source_content_id:item,source_active_child:null,
+      media_series_title:`Series ${message.entity_id}`,media_episode_title:'Episode Three',media_season:2,media_episode:3}};
+  }});
+  await tick();
+  assert(wsCalls.length===3,'one lookup for each configured active Silo room');
+  assert(wsCalls.every(message=>message.type==='nmd_silo/episode'),'server performs each catalogue lookup');
+  assert(r.querySelector('.title').textContent==='Series media_player.a','featured room matched automatically');
+  assert(r.querySelector('.detail').textContent==='S2 · E3 — Episode Three','episode fields displayed');
+  r.querySelectorAll('.other')[1].click();
+  assert(r.querySelector('.title').textContent==='Series media_player.c','third room gets its own result');
+  assert(r.querySelector('.backdrop') && r.querySelector('[role=progressbar]'),'player artwork and progress kept');
+  r.querySelector('.control').click();
+  await tick();
+  assert(calls[0][2].entity_id===c,'control targets selected third player');
+  states[c]=entity(c,'playing',{app_name:'Plex',media_content_id:'movie:next',media_title:'Next film'});
+  refresh();
+  assert(r.querySelector('.title').textContent==='Next film','ordinary player title shown after app change');
+  assert(!r.querySelector('.detail'),'episode details clear on app and item change');
+});
+await test('Silo lookup results from an earlier A-to-B-to-A transition are discarded', async () => {
+  const player = id => entity(a,'playing',{app_name:'Silo',media_content_id:id,media_title:`Raw ${id}`});
+  const pending=[];
+  const r=setup({[a]:player('episode:A'),[b]:entity(b,'off')},undefined, {
+    callWS:message=>new Promise(resolve=>pending.push({message,resolve})),
+  });
+  assert(pending.length===1,'first item lookup started');
+  states[a]=player('episode:B');refresh();
+  assert(pending.length===2,'new item supersedes first lookup');
+  states[a]=player('episode:A');refresh();
+  assert(pending.length===3,'returning to the same item starts a new generation');
+  const reply=(series)=>({state:'ready',attributes:{source_entity:a,source_content_id:'episode:A',source_active_child:null,
+    media_series_title:series,media_episode_title:'Current',media_season:1,media_episode:1}});
+  pending[0].resolve(reply('Stale series A'));
+  await tick();
+  assert(r.querySelector('.title').textContent==='Raw episode:A','late first A result rejected');
+  pending[2].resolve(reply('Fresh series A'));
+  await tick();
+  assert(r.querySelector('.title').textContent==='Fresh series A','latest A result displayed');
+});
+await test('Silo enrichment checks the active child and quietly skips when not configured', async () => {
+  const silo=entity(a,'playing',{app_name:'Silo',media_content_id:'episode:child',active_child:'media_player.shield_2'});
+  let resolve;
+  const r=setup({[a]:silo,[b]:entity(b,'off')},undefined, {
+    callWS:()=>new Promise(done=>{resolve=done;}),
+  });
+  assert(wsCalls.length===1,'one Silo item lookup started');
+  resolve({state:'ready',attributes:{source_entity:a,source_content_id:'episode:child',source_active_child:'media_player.other',
+    media_series_title:'Wrong child',media_episode_title:'Episode',media_season:1,media_episode:1}});
+  await tick();
+  assert(r.querySelector('.title').textContent==='Example film','wrong active child result ignored');
+  card.remove();
+  setup({[a]:silo,[b]:entity(b,'off')},undefined,{components:[]});
+  assert(wsCalls.length===0,'no calls when the integration is unavailable');
+});
+await test('Silo lookup resets across Home Assistant websocket reconnects', async () => {
+  const silo=entity(a,'playing',{app_name:'Silo',media_content_id:'episode:stable'});
+  const pending=[];
+  const r=setup({[a]:silo,[b]:entity(b,'off')},undefined,{
+    callWS:()=>new Promise(resolve=>pending.push(resolve)),
+  });
+  assert(pending.length===1,'initial connection starts one lookup');
+  hass.connected=false;
+  card.hass={...hass};
+  hass.connected=true;
+  card.hass={...hass};
+  assert(pending.length===2,'reconnected session starts a fresh lookup for the same item');
+  const response=(series)=>({state:'ready',attributes:{source_entity:a,source_content_id:'episode:stable',source_active_child:null,
+    media_series_title:series,media_episode_title:'Episode',media_season:1,media_episode:1}});
+  pending[0](response('Before reconnect'));
+  await tick();
+  assert(r.querySelector('.title').textContent==='Example film','pre-reconnect reply discarded');
+  pending[1](response('After reconnect'));
+  await tick();
+  assert(r.querySelector('.title').textContent==='After reconnect','fresh reply displayed');
+});
 await test('Entity text is rendered as text, never markup',()=>{const r=setup({[a]:entity(a,'playing',{media_title:'<img src=x onerror=alert(1)>'}),[b]:entity(b,'off')});assert(r.querySelector('.title').textContent.startsWith('<img'),'literal title');assert(!r.querySelector('.title img'),'no injected element');});
 await test('Failed artwork disappears and failed logo restores the name',()=>{const r=setup({[a]:entity(a),[b]:entity(b,'off')});const img=r.querySelector('.backdrop');img.dispatchEvent(new Event('error'));assert(img.hidden,'art hidden');const logo=r.querySelector('.app img');logo.dispatchEvent(new Event('error'));assert(logo.hidden&&!r.querySelector('.app span').hidden,'name fallback');});
 await test('Service failure is visible without exposing backend message',async()=>{const r=setup({[a]:entity(a),[b]:entity(b,'off')});hass.callService=async()=>{throw new Error('PRIVATE_BACKEND_VALUE');};r.querySelector('.control').click();await tick();assert(r.querySelector('[role=alert]'),'visible failure');assert(!r.textContent.includes('PRIVATE_BACKEND_VALUE'),'sanitized');assert(!r.querySelector('.control').disabled,'retry available');});

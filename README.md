@@ -31,7 +31,7 @@ devices:
     name: Snug
 ```
 
-Add as many devices as you need, using one entity per physical player. If several integrations expose the same device, choose the entity that provides the playback information you want to use.
+Add as many devices as you need. The card uses the Home Assistant entities you list in `devices`. If several integrations expose the same TV or streaming device, choose one entity with the playback information you want to use. Home Assistant must already have the TV or streaming device set up as a media player.
 
 The `name` is optional. Leave it out to use the entity's friendly name, or use the shorter form:
 
@@ -91,6 +91,18 @@ Play and pause appear when the selected entity reports a suitable playback state
 
 The progress bar is for display only; you can't use it to seek. It appears when the entity supplies a valid position and duration. Missing progress information is left out.
 
+### Silo episode details
+
+The optional **NMD Silo** integration adds episode details to the Silo players already listed on the card. Set it up once for the Silo server and account those players use.
+
+1. Copy the repository's `custom_components/nmd_silo/` folder into Home Assistant's `config/custom_components/` and restart Home Assistant. Install or update the card module separately as described above.
+2. Open **Settings → Devices & services → Add integration → NMD Silo**. Enter your Silo HTTPS address and the saved account key with `catalog:read`.
+3. Choose your main Silo profile from the list. Home Assistant checks that it can read the catalogue before completing setup.
+
+Your existing `devices` configuration is all the card needs. When a listed player reports active Silo playback and a current item ID, Home Assistant fetches the episode fields using the chosen catalogue profile. The key stays in Home Assistant's integration settings. Movies, inaccessible items and incomplete lookups use the player information already available. Artwork, progress and control commands come from the original player.
+
+To change the address, key or catalogue profile later, use **Reconfigure** on the NMD Silo integration, then refresh the dashboard. Enter a key for the new server if you change the address.
+
 ## What to expect
 
 The card displays information supplied by Home Assistant. It doesn't play or relay video, and it can't fill in titles, artwork or channel details that an integration doesn't provide.
@@ -116,6 +128,8 @@ node --test tests/media-model.test.js
 ```
 
 With the preview server running, browser checks are available at `http://127.0.0.1:8767/tests/browser.html`.
+
+Run `python -B -m unittest discover -s tests -p "test_nmd_silo.py"` for the offline Silo integration checks. These use simulated Home Assistant setup, events, WebSocket calls and Silo responses.
 
 ## Licence
 

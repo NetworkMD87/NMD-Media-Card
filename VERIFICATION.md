@@ -509,3 +509,11 @@ Serial checks distinguished the two Shields. Both ran Silo 1.2.0 (updated 1 Dece
 - **Updates** — The Snug Play Store listing offered Update with no per-app toggle, including via Menu. Global settings were unchanged and their state was not verified. The owner plans to skip Cast during manual updates.
 
 A Cast status request launched the default receiver and interrupted playback during diagnosis. Avoid active receiver probes during viewing. Use existing Home Assistant states for the display check.
+
+## Silo source checkpoint — 16 December 2026
+
+The 7 December comparison matched all 20 owner ZIP entries to the workspace, which still contained untracked integration files and tests. The staged checkpoint includes the integration, card changes, demo, setup instructions and tests.
+
+Both the workspace and a clean Git index export passed 32 Node model tests, 11 offline Python integration tests and 34 headless Chrome browser checks. After mapping the versioned dashboard folder to the repository root, 19 of 20 files in the 24 November setup ZIP matched the Git index byte for byte. Only `assets/fonts/Satoshi-Bold.woff2` was absent by design. See the [font notice](assets/NOTICE.md#local-title-font).
+
+These checks used simulated playback and Home Assistant data. Installed acceptance, audit fixes and distribution remain open.

@@ -1,4 +1,4 @@
-import { normalizeConfig, buildDevice, chooseFeatured, formatTime } from './media-model.js';
+import { normalizeConfig, buildDevice, chooseFeatured, formatTime, siloPlaybackIdentity } from './media-model.js';
 import { styles } from './styles.js';
 
 // Register at document scope: @font-face inside a shadow root is not portable.
@@ -48,6 +48,7 @@ export class NmdMediaCard extends HTMLElement {
     this._announcement.setAttribute('aria-live', 'polite');
     this.shadowRoot.append(style, this._card, this._announcement);
     this._previous = new Map();
+    this._siloLookups = new Map();
     this._pending = new Set();
     this._selected = null;
     this._renderKey = '';
@@ -55,16 +56,20 @@ export class NmdMediaCard extends HTMLElement {
   }
 
   setConfig(config) {
+    this._clearSiloLookups();
     this._config = normalizeConfig(config);
     this._previous.clear();
     this._selected = null;
     this._error = '';
     this._renderKey = '';
+    this._updateSiloMetadata();
     this._update();
   }
 
   set hass(hass) {
     this._hass = hass;
+    if (hass?.connected === false) this._clearSiloLookups();
+    else this._updateSiloMetadata();
     this._update();
   }
   get hass() { return this._hass; }
@@ -72,11 +77,13 @@ export class NmdMediaCard extends HTMLElement {
   connectedCallback() {
     // Tick only the progress display; state and controls always come from HA.
     if (!this._timer) this._timer = setInterval(() => this._updateProgress(), 1000);
+    this._updateSiloMetadata();
     this._update();
   }
   disconnectedCallback() {
     clearInterval(this._timer);
     this._timer = null;
+    this._clearSiloLookups();
   }
   getCardSize() { return Math.max(2, Math.ceil(this._card.getBoundingClientRect().height / 50)); }
   getGridOptions() { return { columns: 12, min_columns: 6 }; }
@@ -87,10 +94,87 @@ export class NmdMediaCard extends HTMLElement {
       const value = buildDevice(device, states[device.entity], {
         previous: this._previous.get(device.entity),
         platform: this._hass?.entities?.[device.entity]?.platform,
+        siloMetadata: this._siloLookups.get(device.entity)?.metadata ?? null,
       });
       this._previous.set(device.entity, value);
       return value;
     });
+  }
+
+  _clearSiloLookups() {
+    for (const lookup of this._siloLookups.values()) clearTimeout(lookup.timer);
+    this._siloLookups.clear();
+  }
+
+  _updateSiloMetadata() {
+    if (!this.isConnected || !this._config || this._hass?.connected === false) return;
+    const enabled = Array.isArray(this._hass?.config?.components)
+      && this._hass.config.components.includes('nmd_silo');
+    const players = new Map();
+    if (enabled) {
+      for (const device of this._config.devices) {
+        const entity = this._hass?.states?.[device.entity];
+        const platform = this._hass?.entities?.[device.entity]?.platform;
+        const identity = siloPlaybackIdentity(device, entity, platform);
+        if (identity !== null) players.set(device.entity, identity);
+      }
+    }
+
+    for (const [entity, lookup] of this._siloLookups) {
+      if (players.get(entity) !== lookup.identity) {
+        clearTimeout(lookup.timer);
+        this._siloLookups.delete(entity);
+      }
+    }
+
+    for (const [entity, identity] of players) {
+      if (this._siloLookups.has(entity)) continue;
+      const lookup = { identity, metadata: null, attempts: 0, timer: null };
+      this._siloLookups.set(entity, lookup);
+      this._requestSiloMetadata(entity, lookup);
+    }
+  }
+
+  _isCurrentSiloLookup(entity, lookup) {
+    if (this._siloLookups.get(entity) !== lookup || !this._hass || this._hass.connected === false) return false;
+    const device = this._config?.devices.find(item => item.entity === entity);
+    if (!device) return false;
+    return siloPlaybackIdentity(device, this._hass.states?.[entity], this._hass.entities?.[entity]?.platform)
+      === lookup.identity;
+  }
+
+  async _requestSiloMetadata(entity, lookup) {
+    if (!this._isCurrentSiloLookup(entity, lookup) || typeof this._hass?.callWS !== 'function') return;
+    let response;
+    try {
+      response = await this._hass.callWS({ type: 'nmd_silo/episode', entity_id: entity });
+    } catch {
+      // Authentication, permissions, and removed integrations all fall back
+      // to the player's own metadata. Retry only explicit transient responses.
+      if (this._isCurrentSiloLookup(entity, lookup)) {
+        lookup.metadata = null;
+        this._update();
+      }
+      return;
+    }
+    if (!this._isCurrentSiloLookup(entity, lookup)) return;
+
+    if (response?.state === 'retry') {
+      lookup.metadata = null;
+      lookup.attempts += 1;
+      const retryDelay = Math.min(30_000 * (2 ** Math.min(lookup.attempts - 1, 4)), 300_000);
+      lookup.timer = setTimeout(() => {
+        lookup.timer = null;
+        this._requestSiloMetadata(entity, lookup);
+      }, retryDelay);
+      this._update();
+      return;
+    }
+
+    lookup.metadata = response?.state === 'ready' && response.attributes
+      ? { state: 'ready', attributes: response.attributes }
+      : null;
+    this._update();
   }
 
   _update() {

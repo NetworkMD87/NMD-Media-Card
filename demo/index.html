@@ -18,6 +18,7 @@
   <div class="samples">
     <h2>Idle</h2><nmd-media-card id="idle"></nmd-media-card>
     <h2>One device playing</h2><nmd-media-card id="single"></nmd-media-card>
+    <h2>Silo episode · sample metadata</h2><nmd-media-card id="silo-episode"></nmd-media-card>
     <h2>Silo movie · title only</h2><nmd-media-card id="movie"></nmd-media-card>
     <h2>Multiple devices playing</h2><nmd-media-card id="multi"></nmd-media-card>
     <h2>TiviMate · app-only information</h2><nmd-media-card id="limited"></nmd-media-card>
@@ -34,10 +35,13 @@
   const first = playing(a,'Plex','The Last Horizon','/demo/horizon.svg');
   Object.assign(first.attributes,{media_series_title:'The Last Horizon',media_season:1,media_episode:4,media_title:'Into the Blue'});
   const second = playing(b,'Emby','A Place Beyond','/demo/beyond.svg');
+  const siloEpisode = playing(a,'Silo','The Longest Night','/demo/horizon.svg');
+  Object.assign(siloEpisode.attributes,{media_series_title:'The Quiet Meridian',media_season:2,media_episode:6});
   const empty = (id,state) => ({entity_id:id,state,attributes:{}});
   const fixtures = {
     idle:{[a]:empty(a,'idle'),[b]:empty(b,'off')},
     single:{[a]:first,[b]:empty(b,'off')},
+    'silo-episode':{[a]:siloEpisode,[b]:empty(b,'off')},
     movie:{[a]:playing(a,'Silo','A Place Beyond','/demo/beyond.svg'),[b]:empty(b,'off')},
     multi:{[a]:first,[b]:second},
     limited:{[a]:{entity_id:a,state:'playing',attributes:{app_name:'TiviMate',assumed_state:true}},[b]:empty(b,'off')},

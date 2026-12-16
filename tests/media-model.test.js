@@ -7,6 +7,7 @@ import {
   formatTime,
   normalizeConfig,
   safeImageUrl,
+  siloPlaybackIdentity,
 } from '../src/media-model.js';
 
 const configured = (entity = 'media_player.den') => ({ entity, name: 'Den Shield' });
@@ -37,6 +38,19 @@ test('accepts a standard Home Assistant card configuration', () => {
     app_logos: { plex: '/local/plex.svg' },
   });
   assert.throws(() => normalizeConfig({ type: 'custom:other-card', devices: ['media_player.den'] }));
+});
+
+test('normalizes any number of room players without per-room metadata configuration', () => {
+  assert.deepEqual(normalizeConfig({
+    devices: ['media_player.den', 'media_player.study', 'media_player.guest'],
+  }).devices, [
+    { entity: 'media_player.den', state_source: 'entity' },
+    { entity: 'media_player.study', state_source: 'entity' },
+    { entity: 'media_player.guest', state_source: 'entity' },
+  ]);
+  assert.throws(() => normalizeConfig({
+    devices: [{ entity: 'media_player.den', silo_metadata_entity: 'sensor.den_silo_episode' }],
+  }));
 });
 
 test('rejects malformed, duplicate and unsafe configuration', () => {
@@ -122,6 +136,130 @@ test('shows active media title, episode and channel details with safe artwork', 
 
   const sourceOnly = buildDevice(configured(), stateEntity('playing', { source: 'BBC One' }));
   assert.equal(sourceOnly.detail, 'Programme information unavailable');
+});
+
+test('uses a matching Silo catalogue result for the configured third room', () => {
+  const config = normalizeConfig({ devices: [
+    'media_player.den',
+    'media_player.study',
+    'media_player.guest',
+  ] });
+  assert.equal(config.devices.length, 3);
+  const guest = config.devices[2];
+  const episode = buildDevice(guest, stateEntity('playing', {
+    app_id: 'org.siloserver.silo',
+    media_title: 'Raw episode title',
+    media_content_id: 'episode:123',
+    media_position: 30,
+    media_duration: 900,
+    entity_picture: '/episode.jpg',
+    supported_features: 1,
+  }), {
+    siloMetadata: stateEntity('ready', {
+      source_entity: guest.entity,
+      source_content_id: 'episode:123',
+      media_series_title: 'Silo',
+      media_episode_title: 'The Episode',
+      media_season: 1,
+      media_episode: 5,
+      source_active_child: null,
+    }),
+  });
+  assert.equal(episode.title, 'Silo');
+  assert.equal(episode.detail, 'S1 · E5 — The Episode');
+  assert.equal(episode.artwork, '/episode.jpg');
+  assert.ok(episode.progress);
+  assert.equal(episode.action, 'media_pause');
+});
+
+test('rejects unmatched, stale or unconfirmed Silo catalogue metadata', () => {
+  const device = configured();
+  const player = stateEntity('playing', {
+    app_name: 'Silo', media_content_id: 'episode:123', media_title: 'Raw title',
+  });
+  const sensor = stateEntity('ready', {
+    source_entity: device.entity,
+    source_content_id: 'episode:123',
+    media_series_title: 'Silo',
+    media_episode_title: 'The Episode',
+    media_season: 1,
+    media_episode: 5,
+    source_active_child: null,
+  });
+  const fallback = buildDevice(device, player);
+  assert.equal(fallback.title, 'Raw title');
+
+  for (const [entity, metadata, options] of [
+    [player, { ...sensor.attributes, source_entity: 'media_player.study' }, {}],
+    [player, { ...sensor.attributes, source_content_id: 'episode:other' }, {}],
+    [stateEntity('playing', { ...player.attributes, app_name: 'Plex', app_id: 'Silo' }), sensor.attributes, {}],
+    [stateEntity('on', player.attributes), sensor.attributes, {}],
+    [stateEntity('playing', { ...player.attributes, assumed_state: true }), sensor.attributes, {}],
+    [player, sensor.attributes, { platform: 'androidtv_remote' }],
+    [player, sensor.attributes, { device: { ...device, state_source: 'app' } }],
+    [player, sensor.attributes, { sensorState: stateEntity('unavailable', sensor.attributes) }],
+  ]) {
+    const effectiveDevice = options.device ?? device;
+    const result = buildDevice(effectiveDevice, entity, {
+      siloMetadata: options.sensorState ?? stateEntity('ready', metadata),
+      platform: options.platform ?? null,
+    });
+    assert.notEqual(result.detail, 'S1 · E5 — The Episode');
+  }
+
+  const incomplete = buildDevice(device, player, {
+    siloMetadata: stateEntity('ready', { ...sensor.attributes, media_episode: 1.5 }),
+  });
+  assert.equal(incomplete.title, 'Raw title');
+});
+
+test('fresh Silo catalogue metadata replaces stale displayed text while retaining stale playback gating', () => {
+  const device = configured();
+  const old = buildDevice(device, stateEntity('playing', {
+    app_name: 'Plex', media_content_id: 'episode:123', media_title: 'Old title',
+    media_series_title: 'Old series', media_season: 9, media_episode: 9,
+  }));
+  const current = buildDevice(device, stateEntity('playing', {
+    app_name: 'Silo', media_content_id: 'episode:123', media_title: 'Old title',
+    media_series_title: 'Old series', media_season: 9, media_episode: 9,
+    media_position: 30, media_duration: 900,
+  }), {
+    previous: old,
+    siloMetadata: stateEntity('ready', {
+      source_entity: device.entity,
+      source_content_id: 'episode:123',
+      media_series_title: 'Silo',
+      media_episode_title: 'The Episode',
+      media_season: 1,
+      media_episode: 5,
+      source_active_child: null,
+    }),
+  });
+  assert.equal(current.metadataStale, true);
+  assert.equal(current.title, 'Silo');
+  assert.equal(current.detail, 'S1 · E5 — The Episode');
+  assert.equal(current.progress, null);
+});
+
+test('creates a Silo lookup identity only for confirmed playback and includes its active child', () => {
+  const device = configured();
+  const silo = stateEntity('playing', {
+    app_name: 'Silo', media_content_id: 'episode:123', active_child: 'media_player.shield_2',
+  });
+  const identity = siloPlaybackIdentity(device, silo);
+  assert.equal(typeof identity, 'string');
+  assert.equal(siloPlaybackIdentity(device, stateEntity('paused', silo.attributes)), identity);
+  assert.notEqual(siloPlaybackIdentity(device, stateEntity('playing', {
+    ...silo.attributes, active_child: 'media_player.other_child',
+  })), identity);
+  for (const [entity, options] of [
+    [stateEntity('idle', silo.attributes), {}],
+    [stateEntity('playing', { ...silo.attributes, app_name: 'Plex' }), {}],
+    [stateEntity('playing', { ...silo.attributes, assumed_state: true }), {}],
+    [stateEntity('playing', { ...silo.attributes, media_content_id: '' }), {}],
+    [silo, { platform: 'androidtv_remote' }],
+    [silo, { device: { ...device, state_source: 'app' } }],
+  ]) assert.equal(siloPlaybackIdentity(options.device ?? device, entity, options.platform ?? null), null);
 });
 
 test('Current titles omit missing programme details across apps without losing playback data', () => {

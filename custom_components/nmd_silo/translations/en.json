@@ -1,0 +1,45 @@
+{
+  "title": "NMD Silo",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to Silo",
+        "description": "Enter your Silo server and account API key with catalog:read access. The key is kept by Home Assistant and used for episode lookups.",
+        "data": {
+          "server_url": "Silo server HTTPS address",
+          "api_key": "catalog:read API key"
+        }
+      },
+      "profile": {
+        "title": "Choose a Silo profile",
+        "description": "Choose the household profile that can see the titles you watch.",
+        "data": {
+          "profile_id": "Catalogue profile"
+        }
+      },
+      "reconfigure": {
+        "title": "Update Silo connection",
+        "description": "Check the server again and choose the household profile used for episode lookups. Your saved API key remains private in Home Assistant.",
+        "data": {
+          "server_url": "Silo server HTTPS address",
+          "api_key": "New catalog:read API key"
+        },
+        "data_description": {
+          "api_key": "Leave blank to keep the saved key on this server. Enter a new key to rotate it. When changing servers, enter a key for the new server."
+        }
+      }
+    },
+    "error": {
+      "invalid_server_url": "Enter the HTTPS address of your Silo server, without a path or credentials.",
+      "invalid_auth": "The key was refused. Check that it is valid and has the catalog:read scope.",
+      "cannot_connect": "Could not reach the Silo server. Check the address and try again.",
+      "profile_access": "The selected profile could not read the Silo catalogue. Choose a profile that can see the titles you watch.",
+      "key_required_for_server_change": "Enter the catalog:read key for the new Silo server before connecting.",
+      "no_profiles": "No household profiles were returned by this Silo account."
+    },
+    "abort": {
+      "already_configured": "The Silo account is already set up.",
+      "profile_unavailable": "That profile is no longer available. Reconfigure the Silo integration and choose an available profile."
+    }
+  }
+}
