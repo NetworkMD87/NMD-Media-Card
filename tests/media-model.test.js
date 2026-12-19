@@ -610,6 +610,56 @@ test('same-app resume and returning to the original app retain legitimate metada
   assert.equal(returned.title, 'Old Plex film');
 });
 
+test('clears inherited series fields when a new movie title arrives in stages', () => {
+  const series = {
+    app_name: 'Plex', media_content_id: 'series-1', media_title: 'Episode One',
+    media_series_title: 'Series One', media_season: 1, media_episode: 1,
+    media_episode_title: 'Episode One', media_position: 15, media_duration: 120,
+  };
+  let previous = buildDevice(configured(), stateEntity('playing', series));
+  previous = buildDevice(configured(), stateEntity('playing', {
+    ...series, app_name: 'Emby', media_content_id: 'movie-2',
+  }), { previous });
+  assert.notEqual(previous.title, 'Series One');
+  assert.equal(previous.progress, null);
+  previous = buildDevice(configured(), stateEntity('playing', {
+    ...series, app_name: 'Emby', media_content_id: 'movie-2',
+  }), { previous });
+  assert.equal(previous.progress, null, 'a repeated snapshot is still inherited');
+  previous = buildDevice(configured(), stateEntity('playing', {
+    ...series, app_name: 'Emby', media_content_id: 'movie-2', media_title: 'New Movie',
+  }), { previous });
+  assert.equal(previous.title, 'New Movie');
+  assert.equal(previous.detail, null);
+  const repeat = buildDevice(configured(), stateEntity('playing', {
+    ...series, app_name: 'Emby', media_content_id: 'movie-2', media_title: 'New Movie',
+  }), { previous });
+  assert.equal(repeat.title, 'New Movie');
+  assert.equal(repeat.progress, null, 'a title does not confirm old timing');
+  const started = buildDevice(configured(), stateEntity('playing', {
+    ...series, app_name: 'Emby', media_content_id: 'movie-2', media_title: 'New Movie', media_position: 0,
+  }), { previous: repeat });
+  assert.equal(started.progress.position, 0);
+});
+
+test('keeps same-app item changes from retaining old episode details', () => {
+  const old = {
+    app_name: 'Plex', media_content_id: 'series-1', media_title: 'Episode One',
+    media_series_title: 'Series One', media_episode: 1,
+  };
+  const previous = buildDevice(configured(), stateEntity('playing', old));
+  const next = buildDevice(configured(), stateEntity('playing', {
+    ...old, media_content_id: 'movie-2', media_title: 'New Movie',
+  }), { previous });
+  assert.equal(next.title, 'New Movie');
+  assert.equal(next.detail, null);
+  const episode = buildDevice(configured(), stateEntity('playing', {
+    ...old, media_content_id: 'series-2', media_episode: 2, media_title: 'Episode Two',
+  }), { previous });
+  assert.equal(episode.title, 'Series One');
+  assert.equal(episode.detail, 'E2 — Episode Two');
+});
+
 test('keeps a selected active device and falls back by status across any device count', () => {
   const devices = [
     { entity: 'media_player.one', status: 'idle', active: false },

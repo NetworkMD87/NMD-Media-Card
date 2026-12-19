@@ -6,6 +6,8 @@ ha-card { display:block; overflow:hidden; border-radius:var(--ha-card-border-rad
 button { font:inherit; cursor:pointer; touch-action:manipulation; }
 button:focus-visible { outline:3px solid var(--primary-color,#80cbed); outline-offset:-3px; }
 button:disabled, button[aria-disabled="true"] { cursor:wait; opacity:.6; }
+ha-card.disconnected { opacity:.8; }
+button.control:disabled { cursor:not-allowed; }
 .idle { padding:16px; background:radial-gradient(ellipse at 100% 0%,rgba(100,170,190,.16),transparent 72%); }
 .idle-top { display:flex; align-items:center; gap:12px; }
 .tv { width:36px; height:36px; display:grid; place-items:center; color:var(--secondary-text-color,#b9c9d8); flex:none; }

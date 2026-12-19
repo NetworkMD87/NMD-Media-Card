@@ -107,6 +107,8 @@ await test('Silo lookup resets across Home Assistant websocket reconnects', asyn
   pending[0](response('Before reconnect'));
   await tick();
   assert(r.querySelector('.title').textContent==='Example film','pre-reconnect reply discarded');
+  states[a]={...states[a]};
+  refresh();
   pending[1](response('After reconnect'));
   await tick();
   assert(r.querySelector('.title').textContent==='After reconnect','fresh reply displayed');
@@ -128,6 +130,54 @@ await test('Unknown application names cannot use inherited object properties as 
 await test('A previous configuration service error does not appear on the new configuration',async()=>{const r=setup({[a]:entity(a),[b]:entity(b,'off')});let reject;hass.callService=()=>new Promise((resolve,fail)=>{reject=fail;});r.querySelector('.control').click();card.setConfig({devices:[b]});reject(new Error('old configuration'));await tick();assert(!r.querySelector('[role=alert]'),'stale request error suppressed');});
 await test('Disconnect clears the progress timer; reconnect starts one timer',()=>{setup({[a]:entity(a),[b]:entity(b,'off')});assert(card._timer,'timer active');card.remove();assert(card._timer===null,'timer cleared');document.getElementById('fixture').append(card);assert(card._timer,'timer restarted');});
 card?.remove();
+await test('Staged programme updates stay clean across refreshes and timer ticks',()=>{
+  const old={media_series_title:'Old show',media_title:'Old episode',media_episode:3,media_content_id:'old'};
+  const r=setup({[a]:entity(a,'playing',old),[b]:entity(b,'off')});
+  const movie={...old,app_name:'Emby',media_content_id:'new'};
+  states[a]=entity(a,'playing',movie);
+  refresh();
+  refresh();
+  assert(!r.querySelector('.title') && r.querySelector('.detail').textContent==='Programme information unavailable','waiting for title');
+  states[a]=entity(a,'playing',{...movie,media_title:'New film'});
+  refresh();
+  card._updateProgress();
+  refresh();
+  assert(r.querySelector('.title').textContent==='New film' && !r.querySelector('.detail'),'only fresh title');
+  assert(!r.querySelector('[role=progressbar]'),'inherited position hidden');
+  states[a].attributes.media_position=2;
+  refresh();
+  assert(r.querySelector('[role=progressbar]').getAttribute('aria-valuenow')==='2','fresh timing');
+});
+await test('Disconnect freezes the last programme until fresh player state arrives',async()=>{
+  const now=Date.now;
+  try {
+    const start=now();
+    Date.now=()=>start;
+    const r=setup({[a]:entity(a,'playing',{media_position_updated_at:new Date(start).toISOString()}),[b]:entity(b,'off')});
+    const progress=()=>r.querySelector('[role=progressbar]').getAttribute('aria-valuenow');
+    const oldButton=r.querySelector('.control');
+    Date.now=()=>start+5000;
+    card._updateProgress();
+    assert(progress()==='35','live tick');
+    card.hass={...hass,connected:false,states:{}};
+    Date.now=()=>start+60000;
+    card._updateProgress();
+    assert(r.querySelector('.title')?.textContent==='Example film' && r.querySelector('.backdrop'),'keep programme');
+    assert(progress()==='35','freeze displayed time');
+    assert(r.querySelector('.state').textContent.includes('Disconnected') && Number(getComputedStyle(r.querySelector('ha-card')).opacity)<1,'offline appearance');
+    assert(r.querySelector('.control').disabled,'disabled');
+    oldButton.click();
+    card.hass={...hass,connected:true};
+    r.querySelector('.control').click();
+    assert(!calls.length && progress()==='35','cached reconnect blocked');
+    states[a]=entity(a,'paused',{media_position:42});
+    refresh();
+    assert(progress()==='42' && r.querySelector('.control').getAttribute('aria-label')==='Resume Lounge','fresh state');
+    r.querySelector('.control').click();
+    assert(calls.length===1,'resume enabled');
+    await tick();
+  } finally { Date.now=now; }
+});
 const passed=results.filter(result=>result.pass).length;
 document.getElementById('summary').textContent=`${passed}/${results.length} passed`;
 window.browserResults={passed,total:results.length,results};

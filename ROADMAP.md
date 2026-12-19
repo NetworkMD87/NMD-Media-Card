@@ -1,8 +1,10 @@
 # NMD Media Card roadmap
 
-Last updated: 2026-12-16
+Last updated: 2026-12-19
 
 ## 🎯 Next up
+
+The owner deferred [RM-026](#rm-026-stop-showing-live-progress-and-controls-while-disconnected) installed testing. The owner confirmed the card loaded after switching to `/local/nmd-media-card-playback-2026-12-19/nmd-media-card.js`. Termix output confirmed the uploaded ZIP checksum and extraction of all 14 files. Keep the previous folder for rollback to `/local/nmd-media-card-silo-setup-2026-11-24/nmd-media-card.js`.
 
 [RM-022 — Silo playback controls](#rm-022-diagnose-and-resolve-silo-playback-controls) — **Paused at session end.** Recommended next check when testing resumes is to compare direct Cast pause and resume in another native app on the same test player. Check actual playback and Home Assistant feedback before choosing a workaround.
 
@@ -45,17 +47,19 @@ Last updated: 2026-12-16
 
 ## 🔧 Audit findings awaiting fix approval
 
-The 7 December audit used local simulations and Chrome. The two playback defects are the recommended first fixes if repair work is approved.
+The 7 December audit used local simulations and Chrome. Both playback fixes passed 34 model tests and 36 Chrome checks on 19 December. Installed disconnect and reconnect testing remains open.
 
 ### RM-025: Prevent old programme details after an item change
 
-- [ ] **High priority.** In a local Plex-to-Emby transition, a new item ID made the card display the previous series, episode and progress. A later movie title still lost out to the retained series name.
-  Verify staged app and item updates clear unsupported fields, accept fresh details independently and preserve same-app resume. [Media model](src/media-model.js)
+- [x] **Installed check.** The owner confirmed the switch from a Silo episode to a SmartTube video worked as expected without stale details or progress.
+
+- [x] **Fixed locally.** Staged Plex-to-Emby updates suppress inherited episode details and timing across repeated refreshes. Fresh titles and timing appear independently. Same-app resume and episode changes passed. [Media model](src/media-model.js) · [Regression tests](tests/media-model.test.js)
 
 ### RM-026: Stop showing live progress and controls while disconnected
 
-- [ ] **High priority.** With the dashboard disconnected in a local test, elapsed time advanced by a minute and Pause still called the service handler.
-  Agree how to label last-known playback. Verify progress freezes, clicks send no commands, and fresh player state restores the correct controls after reconnect. [Card lifecycle and controls](src/card.js)
+- [ ] **Installed check deferred by owner.** Progress continued after 30 seconds in Firefox Network Monitor's Offline mode. A Home Assistant disconnect was never confirmed. Verify freezing, disabled controls and recovery during a confirmed disconnect when convenient.
+
+- [x] **Fixed locally.** The dimmed card shows Disconnected, retains the last programme and artwork, freezes progress and blocks playback commands. Chrome checks covered a simulated minute offline, cached reconnect and fresh paused state restoring Resume. [Card lifecycle and controls](src/card.js) · [Browser checks](tests/browser.html)
 
 ### RM-027: Recover Silo lookups and report the right setup error
 

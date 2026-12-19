@@ -175,18 +175,10 @@ function identifyApp(device, attributes, platform) {
   return typeof device?.app_name === 'string' ? knownApp(device.app_name) : null;
 }
 
+const metadataFields = ['media_title', 'media_content_id', 'media_series_title', 'media_season',
+  'media_episode', 'media_episode_title', 'media_channel', 'media_artist', 'media_album_name'];
 function rawMetadata(attributes) {
-  return [
-    attributes.media_title ?? null,
-    attributes.media_content_id ?? null,
-    attributes.media_series_title ?? null,
-    attributes.media_season ?? null,
-    attributes.media_episode ?? null,
-    attributes.media_episode_title ?? null,
-    attributes.media_channel ?? null,
-    attributes.media_artist ?? null,
-    attributes.media_album_name ?? null,
-  ];
+  return metadataFields.map(field => attributes[field] ?? null);
 }
 
 function signatureOf(value) {
@@ -359,6 +351,39 @@ export function buildDevice(device, entity, { now = Date.now(), previous = null,
   const history = previous?.[METADATA_PROVENANCE];
   let programme = history?.programme ?? null;
   let artwork = history?.artwork ?? null;
+  const contentId = attributes.media_content_id ?? null;
+  const changedItem = contentId !== null && history?.contentId != null && contentId !== history.contentId;
+  const changedSource = history && (
+    (identity && history.identity && identity !== history.identity)
+    || changedItem
+  );
+  // An ID can arrive before the title. Repeated snapshots are not evidence
+  // that the remaining fields belong to the new item.
+  const returning = changedSource && programme?.appIdentity === identity && programme.signature === signature;
+  const blocked = returning ? {} : { ...history?.blocked };
+  if (changedSource && !returning) {
+    for (const field of metadataFields) {
+      if (field !== 'media_content_id' && history.values?.[field] != null) {
+        blocked[field] = history.values[field];
+      }
+    }
+  }
+  const values = { ...history?.values };
+  const cleanAttributes = { ...attributes };
+  // A new episode number can corroborate an unchanged series and season.
+  if (identity === history?.identity && attributes.media_episode != null
+      && Object.hasOwn(blocked, 'media_episode') && attributes.media_episode !== blocked.media_episode) {
+    delete blocked.media_series_title;
+    delete blocked.media_season;
+  }
+  for (const field of metadataFields) {
+    const value = attributes[field] ?? null;
+    if (value !== null) values[field] = value;
+    if (Object.hasOwn(blocked, field)) {
+      if (value === blocked[field]) delete cleanAttributes[field];
+      else if (value !== null) delete blocked[field];
+    }
+  }
   const hasMetadata = rawMetadata(attributes).some(value =>
     typeof value === 'string' ? Boolean(value.trim()) : value !== null);
   const picture = safeImageUrl(attributes.entity_picture);
@@ -379,7 +404,18 @@ export function buildDevice(device, entity, { now = Date.now(), previous = null,
   if (picture && !artworkStale && (!inactive || !artwork || artwork.appIdentity === identity)) {
     artwork = { appIdentity: identity, signature: pictureSignature };
   }
-  Object.defineProperty(result, METADATA_PROVENANCE, { value: { programme, artwork } });
+  const timing = attributes.media_position == null ? null : JSON.stringify([
+    attributes.media_position, attributes.media_duration, attributes.media_position_updated_at,
+  ]);
+  const priorTiming = changedItem ? history.timing : history?.blockedTiming;
+  const blockedTiming = !returning && priorTiming && (timing === null || timing === priorTiming)
+    ? priorTiming : null;
+  Object.defineProperty(result, METADATA_PROVENANCE, { value: {
+    programme, artwork, blocked, values,
+    timing: timing ?? history?.timing, blockedTiming,
+    identity: identity ?? history?.identity ?? null,
+    contentId: contentId ?? history?.contentId ?? null,
+  } });
 
   // Keep source history across idle/off transitions, but
   // never expose an app label or old media details in those states.
@@ -417,11 +453,11 @@ export function buildDevice(device, entity, { now = Date.now(), previous = null,
   const metadataStale = result.metadataStale;
 
   const presentationAttributes = enrichedSiloEpisode
-    ? { ...attributes, ...enrichedSiloEpisode }
-    : attributes;
+    ? { ...cleanAttributes, ...enrichedSiloEpisode }
+    : cleanAttributes;
   const candidateTitle = typeof presentationAttributes.media_series_title === 'string' && presentationAttributes.media_series_title.trim()
     ? presentationAttributes.media_series_title
-    : attributes.media_title;
+    : presentationAttributes.media_title;
   const detail = metadataDetail(presentationAttributes);
   const hasTitle = typeof candidateTitle === 'string' && Boolean(candidateTitle.trim());
   if (state === 'playing' || state === 'paused' || state === 'buffering' || state === 'on') {
@@ -433,7 +469,7 @@ export function buildDevice(device, entity, { now = Date.now(), previous = null,
     result.detail = metadataStale && !enrichedSiloEpisode ? 'Programme information unavailable'
       : (detail ?? (hasTitle ? null : 'Programme information unavailable'));
     result.artwork = artworkStale ? null : picture;
-    result.progress = metadataStale ? null : progressFor(attributes, state, now);
+    result.progress = metadataStale || blockedTiming ? null : progressFor(attributes, state, now);
   }
   if (state === 'playing' && supported(attributes.supported_features, 1)) result.action = 'media_pause';
   if (state === 'paused' && supported(attributes.supported_features, 16384)) result.action = 'media_play';

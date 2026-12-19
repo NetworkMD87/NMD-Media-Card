@@ -48,6 +48,8 @@ export class NmdMediaCard extends HTMLElement {
     this._announcement.setAttribute('aria-live', 'polite');
     this.shadowRoot.append(style, this._card, this._announcement);
     this._previous = new Map();
+    this._lastEntities = new Map();
+    this._waiting = new Set();
     this._siloLookups = new Map();
     this._pending = new Set();
     this._selected = null;
@@ -59,6 +61,8 @@ export class NmdMediaCard extends HTMLElement {
     this._clearSiloLookups();
     this._config = normalizeConfig(config);
     this._previous.clear();
+    this._lastEntities.clear();
+    this._waiting.clear();
     this._selected = null;
     this._error = '';
     this._renderKey = '';
@@ -68,11 +72,20 @@ export class NmdMediaCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    // HA may reconnect before replacing its cached player objects.
+    for (const {entity} of this._config?.devices ?? []) {
+      if (hass?.connected === false) this._waiting.add(entity);
+      else if (hass?.states?.[entity] !== this._lastEntities.get(entity)) this._waiting.delete(entity);
+    }
     if (hass?.connected === false) this._clearSiloLookups();
     else this._updateSiloMetadata();
     this._update();
   }
   get hass() { return this._hass; }
+
+  _offline(entity) {
+    return this._hass?.connected === false || this._waiting.has(entity);
+  }
 
   connectedCallback() {
     // Tick only the progress display; state and controls always come from HA.
@@ -91,8 +104,14 @@ export class NmdMediaCard extends HTMLElement {
   _devices() {
     const states = this._hass?.states ?? {};
     return this._config.devices.map(device => {
+      const previous = this._previous.get(device.entity);
+      if (this._offline(device.entity)) {
+        const cached = previous ?? buildDevice(device, states[device.entity]);
+        return {...cached, statusLabel:'Disconnected', offline:true};
+      }
+      this._lastEntities.set(device.entity, states[device.entity]);
       const value = buildDevice(device, states[device.entity], {
-        previous: this._previous.get(device.entity),
+        previous,
         platform: this._hass?.entities?.[device.entity]?.platform,
         siloMetadata: this._siloLookups.get(device.entity)?.metadata ?? null,
       });
@@ -197,6 +216,7 @@ export class NmdMediaCard extends HTMLElement {
   _render(featured) {
     const focusKey = this.shadowRoot.activeElement?.dataset.focus;
     this._card.replaceChildren();
+    this._card.classList.toggle('disconnected', featured ? !!featured.offline : this._views.every(view => view.offline));
     this._progress = null;
     if (!featured) {
       this._renderIdle();
@@ -236,7 +256,8 @@ export class NmdMediaCard extends HTMLElement {
     const titleGroup = node('div');
     const uncertain = this._views.some(view => ['unknown','unavailable'].includes(view.status));
     const allUnavailable = this._views.every(view => view.status === 'unavailable');
-    titleGroup.append(node('div','brand','MEDIA'),node('h2','',allUnavailable ? 'Devices unavailable' : uncertain ? 'No confirmed playback' : 'Nothing playing'));
+    const disconnected = this._views.every(view => view.offline);
+    titleGroup.append(node('div','brand','MEDIA'),node('h2','',disconnected ? 'Disconnected' : allUnavailable ? 'Devices unavailable' : uncertain ? 'No confirmed playback' : 'Nothing playing'));
     top.append(icon('tv','tv'), titleGroup);
     const statuses = node('div','statuses');
     for (const view of this._views) {
@@ -303,7 +324,8 @@ export class NmdMediaCard extends HTMLElement {
       button.setAttribute('aria-label',`${pause ? 'Pause' : 'Resume'} ${view.name}`);
       const pending = this._pending.has(view.entity);
       // Remain focusable while awaiting HA; the click handler rejects duplicates.
-      button.setAttribute('aria-disabled',String(pending));
+      button.disabled = !!view.offline;
+      button.setAttribute('aria-disabled',String(pending || button.disabled));
       button.setAttribute('aria-busy',String(pending));
       button.append(icon(pause ? 'pause' : 'play'));
       button.addEventListener('click', () => this._control(view.entity));
@@ -354,10 +376,12 @@ export class NmdMediaCard extends HTMLElement {
     const {entity,elapsed,duration,track,fill} = this._progress;
     const device = this._config.devices.find(item => item.entity === entity);
     if (!device) return;
-    const view = buildDevice(device,this._hass?.states?.[entity], {
+    const previous = this._previous.get(entity);
+    const view = this._offline(entity) ? previous : buildDevice(device,this._hass?.states?.[entity], {
       previous:this._previous.get(entity), platform:this._hass?.entities?.[entity]?.platform,
     });
-    if (!view.progress) return;
+    if (!view?.progress) return;
+    if (previous) previous.progress = view.progress;
     elapsed.textContent = formatTime(view.progress.position);
     duration.textContent = formatTime(view.progress.duration);
     fill.style.width = `${view.progress.percent}%`;
@@ -366,7 +390,7 @@ export class NmdMediaCard extends HTMLElement {
   }
 
   async _control(entity) {
-    if (this._pending.has(entity)) return;
+    if (this._offline(entity) || this._pending.has(entity)) return;
     // Re-read capabilities and state when clicked, never use a stale rendered action.
     const device = this._config.devices.find(item => item.entity === entity);
     if (!device) return;
