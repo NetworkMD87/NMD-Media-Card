@@ -4,11 +4,13 @@ Last updated: 2026-12-27
 
 ## 🎯 Next up
 
-**Local work for the next thread** — [RM-031](#rm-031-prototype-native-playback-events) is ready for a synthetic event model and an emulator-only test. The handoff is prepared. No physical access is needed.
+**Companion** — [RM-031](#rm-031-prototype-native-playback-events) recorded two channel changes during one switch and return. The next [RM-020 trial](#rm-020-establish-what-adb-and-a-device-companion-can-observe) needs owner approval and a test window to compare successful guide tuning, browsing without tuning and cancellation. Temporary access has ended.
 
-**When viewing can be interrupted** — Check [missing Plex artwork](#rm-011-finish-plex-silo-and-emby-validation) on the configured player and active child, then finish [installed card checks](#rm-030-optimise-bundled-assets). Schedule [native channel changes](#rm-020-establish-what-adb-and-a-device-companion-can-observe) separately. The diagnostic was removed and prior permission grants have ended.
+**When viewing can be interrupted** — Check [missing Plex artwork](#rm-011-finish-plex-silo-and-emby-validation) on the configured player and active child, then finish [installed card checks](#rm-030-optimise-bundled-assets).
 
-**Public repository** — [RM-032](#rm-032-review-publication-scope) tracks privacy checks separately from the published performance commit. [Silo controls](#rm-022-diagnose-and-resolve-silo-playback-controls) remain paused and [installed disconnect testing](#rm-026-stop-showing-live-progress-and-controls-while-disconnected) remains deferred.
+**Public repository** — The [performance and privacy changes](#rm-032-review-publication-scope) are on `main`. The companion remains a local prototype. [Asset distribution rights](#rm-014-prepare-a-supported-distribution) remain unresolved.
+
+**On hold** — [Silo controls](#rm-022-diagnose-and-resolve-silo-playback-controls) and [installed disconnect testing](#rm-026-stop-showing-live-progress-and-controls-while-disconnected) await separate test windows. [Open audit fixes](#rm-027-recover-silo-lookups-and-report-the-right-setup-error) need approval.
 
 ---
 
@@ -16,10 +18,11 @@ Last updated: 2026-12-27
 
 ### RM-031: Prototype native playback events
 
-- [x] **Handoff prepared — 27 December 2026.** Two bounded [physical checks](VERIFICATION.md#physical-tivimate-diagnostic--27-december-2026) support investigating an original companion. [Artwork evidence](VERIFICATION.md#physical-artwork-sample--27-december-2026) is limited to a channel logo.
-- [ ] **Next thread.** Model session changes with synthetic data. Reject late, partial and ambiguous updates, clear stale fields across item and app changes, and distinguish last observed from current. Preserve independent rooms and avoid transferring artwork on every position change.
-- [ ] Exercise read-only callbacks on a disposable Android TV emulator. Verify initial state, pause, resume, buffering, seek, replacement, destruction, permission loss and reconnect. Check cleanup and avoid polling. Report automated and emulator results separately.
-- [ ] Compare with [RM-020](#rm-020-establish-what-adb-and-a-device-companion-can-observe) before choosing a permanent design. Physical testing, access grants, transport, controls, interface changes and retirement of existing paths remain separate decisions.
+- [x] **Feasibility — 27 December 2026.** The [snapshot diagnostic](VERIFICATION.md#physical-tivimate-diagnostic--27-december-2026) exposed programme and channel candidates. The [artwork sample](VERIFICATION.md#physical-artwork-sample--27-december-2026) established a channel logo only.
+- [x] **Local model — 27 December 2026.** 390 assertions passed for synthetic playback, partial fields, rapid changes, obsolete callbacks, independent rooms and artwork reuse. Metadata remains last observed. [Automated evidence](VERIFICATION.md#companion-prototype--27-december-2026).
+- [x] **Disposable Android TV — 27 December 2026.** Initial read, playback callbacks, session changes, revocation, reconnect and cleanup passed with a silent fixture. [Emulator evidence and limits](VERIFICATION.md#companion-prototype--27-december-2026).
+- [x] **Passive physical trial — 27 December 2026.** One playing session supplied initial fields. No callbacks arrived during 15 minutes of unchanged playback. Grant revocation and removal verified. [Evidence and limits](VERIFICATION.md#passive-companion-trial--27-december-2026).
+- [ ] Compare the [physical switch results and remaining cases](#rm-020-establish-what-adb-and-a-device-companion-can-observe) before choosing a permanent design. Home Assistant delivery, pairing, controls and retirement of existing paths remain undecided.
 
 ---
 
@@ -27,34 +30,33 @@ Last updated: 2026-12-27
 
 ### RM-019: Measure update cost before considering optimisation
 
-- [x] **Phase 1 — 27 December 2026.** Unrelated updates and timer ticks now skip device builds. Timers suspend offscreen and when playback cannot advance. [Local measurements and tests](VERIFICATION.md#card-performance-and-assets--27-december-2026).
+- [x] **Published in `37542f2` — 27 December 2026.** Unrelated updates and timer ticks now skip device builds. Timers suspend offscreen and when playback cannot advance. [Local measurements and tests](VERIFICATION.md#card-performance-and-assets--27-december-2026).
 
 ### RM-030: Optimise bundled assets
 
-- [x] **Phase 2 — 27 December 2026.** The 14-file local ZIP is 58% smaller. Four app icons checked at two widths and four densities. [Package and rendering evidence](VERIFICATION.md#card-performance-and-assets--27-december-2026).
-- [x] **Files extracted — 27 December 2026.** Owner-provided terminal output confirmed the uploaded ZIP checksum and extraction of all 14 files to the fresh performance folder.
-- [x] **Resource updated — 27 December 2026.** The owner confirmed switching the existing module to the performance package.
-- [x] **Idle view loaded — 27 December 2026.** Owner screenshot after the resource switch shows Nothing playing and both rooms Off. During owner-confirmed TiviMate playback the configured master reported Off, matching the card. The ADB player reported playing with the correct app and no title.
+- [x] **Local assets only — 27 December 2026.** The 14-file local ZIP was 58% smaller than the previous package. Four app icons checked at two widths and four densities. [Package and rendering evidence](VERIFICATION.md#card-performance-and-assets--27-december-2026).
+- [x] **Installation — 27 December 2026.** The owner verified the 14-file package checksum and extraction and confirmed switching the dashboard resource.
+- [x] **Installed idle view — 27 December 2026.** The card matched the configured player’s Off state during confirmed playback. A separate [ADB player reported playing](VERIFICATION.md#tivimate-session-and-player-routing--27-december-2026).
 - [x] **ADB preview — 27 December 2026.** The owner cancelled the temporary preview after confirming the playing state, TiviMate icon and TV image. Programme and progress were unavailable. No control action verified.
 - [x] **Plex logo — 27 December 2026.** Two installed screenshots show the logo, Playing, distinct titles and timing. Both lack backdrop artwork. [Evidence](VERIFICATION.md#installed-plex-artwork--27-december-2026).
-- [ ] **Active checks pending.** Verify the optimised Silo and Emby logos, room switching and progress after a hidden dashboard returns. Check pause/resume only when viewing can be interrupted. Retain the 19 December folder for rollback.
+- [ ] **Active checks pending.** Verify the optimised Silo and Emby logos, room switching and progress after a hidden dashboard returns. Check pause/resume only when viewing can be interrupted.
 
 ---
 
 ## 📋 Current installation and artwork check
 
-See [RM-030](#rm-030-optimise-bundled-assets) for the current installation. Retain the 19 December rollback module and the older 24 November folder.
+See [RM-030](#rm-030-optimise-bundled-assets) for the current installation.
 
 ### RM-023: Enrich Silo titles and episode details
 
 - [x] **Layout preview accepted — 18 November.** The owner approved the series title and compact season, episode and title line at both widths, with the artwork crop and no synopsis. Movies retain the title-only layout. [Preview evidence](VERIFICATION.md#silo-episode-preview-and-upstream-api-check--18-november-2026).
 - [x] **Episode source verified — 18 November.** The catalogue supplied the missing fields for a matching player item. [Source check](VERIFICATION.md#silo-episode-source-check--18-november-2026).
 - [x] **Saved-key lookup passed — 24 November.** The owner used the saved key and main profile for a read-only lookup of the current test item. The returned ID matched and all four episode fields were present. [Scoped-key evidence](VERIFICATION.md#silo-catalogue-key-check--24-november-2026).
-- [x] **One-time Home Assistant setup built and packaged locally — 24 November.** Add NMD Silo in Devices & services, enter the saved `catalog:read` key and choose the main profile. The card matches results to players already listed in `devices`. Local checks covered three configured rooms. [Local and package verification](VERIFICATION.md#one-time-silo-setup-and-automatic-room-matching--24-november-2026).
+- [x] **Local setup verified — 24 November 2026.** Automatic Silo matching covered three configured rooms. [Local and package verification](VERIFICATION.md#one-time-silo-setup-and-automatic-room-matching--24-november-2026).
 - [x] **Installed and configured — 16 December 2026.** The owner verified the backup and files, restarted Home Assistant, configured NMD Silo 0.2.0 and switched the dashboard module. [Installation evidence](VERIFICATION.md#installed-silo-setup).
 - [x] **Episode and movie display — 16 December 2026.** Series changes updated the episode line and switching to a movie cleared it. The owner waived a separate second-room episode test. [Two-player evidence](VERIFICATION.md#simultaneous-silo-playback).
 - [ ] **Complete installed acceptance.** Check missing fields, viewer profile switches, item/app changes, reconnects and late or failed lookups. Verify control targeting with [RM-012](#rm-012-qualify-two-device-isolation). [RM-022](#rm-022-diagnose-and-resolve-silo-playback-controls) owns the separate pause fault.
-- [ ] **Clean up after installed acceptance.** Once the owner confirms the integration and card work reliably and rollback is no longer needed, inventory the dated backup, staging files, uploaded ZIPs and older `www/nmd-media-card*` folders. Check dashboard and test references, confirm exact removal paths with the owner, remove only unused copies and verify the active card still loads.
+- [ ] **After installed acceptance**, verify recovery needs and active references before requesting approval to remove unused installation copies. Recheck the active card after any approved cleanup.
 
 ### RM-021: Crop right-edge artwork overlays
 
@@ -68,7 +70,7 @@ See [RM-030](#rm-030-optimise-bundled-assets) for the current installation. Reta
 ### RM-022: Diagnose and resolve Silo playback controls
 
 - [x] **Compared playback routes — 16 December 2026.** Physical pause updated the card. Direct Android Play and Pause worked on the test device. [Device checks](VERIFICATION.md#silo-playback-control-tests).
-- [ ] **Resolve Cast control failure.** Both card and direct HA commands left playback unchanged. The filtered log check was inconclusive. Compare another app before attributing the fault to Silo, Cast or HA. [Earlier pause investigation](VERIFICATION.md#silo-pause-investigation--19-october-2026) · [Latest results](VERIFICATION.md#silo-playback-control-tests).
+- [ ] **Paused pending an agreed test window.** Compare another app before attributing failed card and direct HA commands to Silo, Cast or HA. The log check was inconclusive. [Earlier investigation](VERIFICATION.md#silo-pause-investigation--19-october-2026) · [Latest results](VERIFICATION.md#silo-playback-control-tests).
 - [ ] Before testing another player, confirm current entity availability and routing. [Control test](VERIFICATION.md#silo-pause-resume-point--19-october-2026).
 - **API candidate — 3 November:** the server advertises pause/resume/stop/message/terminate, and the owner-selected Android TV session reports `has_playback_control: true`. No command was sent; neither successful control nor a fix for the Cast route is established. The server command path can end an unacknowledged session, so keep command qualification separate from metadata reads. [API evidence and limits](VERIFICATION.md#silo-api-metadata-feasibility--3-november-2026).
 - [ ] Verify an existing control route through HA in an agreed test session. The inspected universal player uses Cast. Android TV Remote or ADB for controls with Cast metadata remains a proposal. No fallback or configuration change is approved.
@@ -76,21 +78,21 @@ See [RM-030](#rm-030-optimise-bundled-assets) for the current installation. Reta
 
 ---
 
-## 🔧 Audit findings awaiting fix approval
+## 🔧 Audit fixes and remaining approvals
 
-The 7 December audit used local simulations and Chrome. Both playback fixes passed 34 model tests and 36 Chrome checks on 19 December. Installed disconnect and reconnect testing remains open.
+The 7 December audit used local simulations and Chrome. The RM-025 and RM-026 fixes were committed in `62c4bd2` on 19 December after 34 model tests and 36 Chrome checks. RM-027 through RM-029 still need implementation approval.
 
 ### RM-025: Prevent old programme details after an item change
 
 - [x] **Installed check.** The owner confirmed the switch from a Silo episode to a SmartTube video worked as expected without stale details or progress.
 
-- [x] **Fixed locally.** Staged Plex-to-Emby updates suppress inherited episode details and timing across repeated refreshes. Fresh titles and timing appear independently. Same-app resume and episode changes passed. [Media model](src/media-model.js) · [Regression tests](tests/media-model.test.js)
+- [x] **Regression verified.** Multi-step Plex-to-Emby updates suppress inherited episode details and timing across repeated refreshes. Fresh titles and timing appear independently. Same-app resume and episode changes passed. [Media model](src/media-model.js) · [Regression tests](tests/media-model.test.js)
 
 ### RM-026: Stop showing live progress and controls while disconnected
 
 - [ ] **Installed check deferred by owner.** Progress continued after 30 seconds in Firefox Network Monitor's Offline mode. A Home Assistant disconnect was never confirmed. Verify freezing, disabled controls and recovery during a confirmed disconnect when convenient.
 
-- [x] **Fixed locally.** The dimmed card shows Disconnected, retains the last programme and artwork, freezes progress and blocks playback commands. Chrome checks covered a simulated minute offline, cached reconnect and fresh paused state restoring Resume. [Card lifecycle and controls](src/card.js) · [Browser checks](tests/browser.html)
+- [x] **Regression verified.** The dimmed card shows Disconnected, retains the last programme and artwork, freezes progress and blocks playback commands. Chrome checks covered a simulated minute offline, cached reconnect and fresh paused state restoring Resume. [Card lifecycle and controls](src/card.js) · [Browser checks](tests/browser.html)
 
 ### RM-027: Recover Silo lookups and report the right setup error
 
@@ -116,8 +118,8 @@ The 7 December audit used local simulations and Chrome. Both playback fixes pass
 - [x] **Playback reporting restored — 16 December 2026.** The owner verified title, artwork and advancing progress following the Cast entity repair. [Shield evidence](VERIFICATION.md#shield-cast-reporting--16-december-2026).
 - **Silo:** [RM-023](#rm-023-enrich-silo-titles-and-episode-details) tracks installed metadata checks and [RM-022](#rm-022-diagnose-and-resolve-silo-playback-controls) tracks controls.
 - [ ] **Investigate Emby metadata:** perform the same field/source comparison for movie and episode playback; record what the card can already use, what needs a bounded mapping change and what would require additional setup.
-  Done when, for each app: record available/missing fields, source and app/device versions, freshness across item/app changes, and practical card uses with setup/access limitations. Prefer existing ordinary-user sources; document gaps without assuming unavailable data or approving new integrations, credentials, helpers or UI changes. RM-020 covers the approved diagnostic only.
-- [ ] **Plex artwork and title source:** Two [installed samples](VERIFICATION.md#installed-plex-artwork--27-december-2026) now show titles without artwork. Compare picture availability on the master and active child before investigating filtering or loading. Historically, three owner-run HA readings and two serial-verified direct raw Cast checks on 12 October found empty titles and no recognised series/episode details. Movie and episode receiver replies both had movie metadata type, artwork/progress and a library metadata reference; no recognised title fields were found in custom data. This does not qualify every possible vendor field or other Android source. Existing standard Cast fields cannot supply titles in these samples; a lookup/setup decision remains separate. [Entity comparison](VERIFICATION.md#plex-movie-and-episode-ha-field-check--12-october-2026) · [Raw Cast evidence and limits](VERIFICATION.md#plex-raw-cast-status-check--12-october-2026).
+  Done when, for each app: record available/missing fields, source and app/device versions, freshness across item/app changes, and practical card uses with setup/access limitations. Prefer existing ordinary-user sources; document gaps without assuming unavailable data or approving new integrations, credentials, helpers or UI changes. [RM-020](#rm-020-establish-what-adb-and-a-device-companion-can-observe) tracks separate diagnostic and companion checks.
+- [ ] **Plex artwork and title source.** Two [recent installed samples](VERIFICATION.md#installed-plex-artwork--27-december-2026) showed titles without artwork. Compare picture availability on the configured player and active child before investigating filtering or loading. October [entity readings](VERIFICATION.md#plex-movie-and-episode-ha-field-check--12-october-2026) and [Cast responses](VERIFICATION.md#plex-raw-cast-status-check--12-october-2026) showed artwork without usable titles. The source of the difference remains unknown.
   Earlier passive session-description/playback-UI sources were empty. Compare native Plex fields under RM-020 when a test session is agreed. Empty observations do not rule out every metadata key, and an overlay is not continuous delivery. [Earlier Plex evidence](VERIFICATION.md#plex-entity-comparison--11-october-2026) · [Source limits](VERIFICATION.md#plex-title-source-availability--11-october-2026).
 - [ ] If existing sources are insufficient, seek a decision on protected known-item lookup using deliberately authorised credentials, explicit server/item association and server discovery; prefer an approved HA-side location. Never place tokens in dashboard configuration or extract artwork tokens.
   Done when: a movie and episode resolve correctly; inaccessible items, wrong servers and delayed results after device/app/session/item changes are rejected; failures preserve working artwork/progress/controls. Bind requests to device, app/session generation, server and item; titles, images, duration and friendly names are insufficient identifiers.
@@ -133,9 +135,9 @@ The 7 December audit used local simulations and Chrome. Both playback fixes pass
 
 ### RM-013: Complete real dashboard and touch-device acceptance
 
-- **Locally verified — 19 October:** approved title/artwork/control polish passed 27 model tests, 30 existing browser checks, focused font-failure/motion/control checks and independent code review. Installed functional and phone/tablet acceptance remain open; desktop appearance acceptance is recorded below. [Evidence](VERIFICATION.md#title-and-playback-polish--19-october-2026).
-- **Installed appearance accepted; controls unresolved — 19 October:** after extracting all 14 files and following the resource switch/reload steps, owner screenshots show the updated title, brighter artwork, removed generic detail and translucent control; owner says it looks much better. This establishes desktop visual acceptance, not independent font/network verification. Pause failed in the owner's Silo test; [RM-022](#rm-022-diagnose-and-resolve-silo-playback-controls) owns that investigation. [Install handoff](VERIFICATION.md#polish-install-package--19-october-2026).
-- [ ] **Awaiting installed phone/tablet testing:** qualify light/dark themes, room switching, multiple active rooms, realistic/long/missing metadata, unavailable entities and failing controls. Only initial desktop HA evidence exists.
+- [x] **Locally verified — 19 October:** approved title/artwork/control polish passed 27 model tests, 30 existing browser checks, focused font-failure/motion/control checks and independent code review. Installed functional and phone/tablet acceptance remain open; desktop appearance acceptance is recorded below. [Evidence](VERIFICATION.md#title-and-playback-polish--19-october-2026).
+- [x] **Installed desktop appearance accepted — 19 October 2026.** The owner confirmed the visual changes. Font loading was not independently verified. [Installation evidence](VERIFICATION.md#polish-install-package--19-october-2026) · [Unresolved controls](#rm-022-diagnose-and-resolve-silo-playback-controls).
+- [ ] **Awaiting installed phone/tablet testing:** qualify light/dark themes, room switching, multiple active rooms, realistic/long/missing metadata, unavailable entities and failing controls.
 - [ ] Qualify keyboard/screen-reader use, focus retention, touch targets and narrow layouts in installed HA; local 320px/44px checks do not establish physical or assistive-technology acceptance.
 - [ ] Qualify HA lifecycle/reconfiguration/reconnect, pending/failed service calls, malformed/missing progress and timestamps, and actual app transitions with RM-016. Retain duplicate-action protection, explicit entity targets, image fallbacks and disconnect cleanup; add coverage only for newly reproduced gaps. No timer leak was found in the audit.
 
@@ -149,7 +151,8 @@ The 7 December audit used local simulations and Chrome. Both playback fixes pass
 - [x] **Built NMD Media Diagnostic 0.1 locally — 27 December 2026.** Signed test APK, 29 Java checks and synthetic Android TV report verified. No release. [Evidence](VERIFICATION.md#diagnostic-apk--27-december-2026).
 - [x] **First physical TiviMate sample — 27 December 2026.** All ten keys enumerated on a verified Shield. Notification access revoked and APK removal verified. [Results and limits](VERIFICATION.md#physical-tivimate-diagnostic--27-december-2026).
 - [x] **Inspect five artwork fields — 27 December 2026.** Two identical embedded channel logos and three matching HTTPS references. Access revoked and APK removed. [Physical sample and limits](VERIFICATION.md#physical-artwork-sample--27-december-2026).
-- [ ] Compare callbacks with bounded observations across playback changes before making freshness or performance claims. Keep accessibility events, interface markers and periodic capture as separate research requiring approval. Exclude raw dumps, credentials and private URLs.
+- [x] **Owner-led switch and return — 27 December 2026.** One TiviMate session reported two channel, title and artwork changes. Access and APK removed. [Evidence and limits](VERIFICATION.md#companion-channel-switch--27-december-2026).
+- [ ] Check a natural programme boundary, missed changes and callback timing before making freshness or performance claims. Keep accessibility events, interface markers and periodic capture as separate research requiring approval. Exclude raw dumps, credentials and private URLs.
 - [ ] For TiviMate, test committed playing-channel identity after guide tuning without extra OK presses against RM-007's successful, unchanged and failed/cancelled cases. Catching short banners does not resolve bannerless tuning; focus alone is insufficient.
 - [ ] For Plex, inspect title/series/episode, artwork, duration/position, playback state and usable item identity for a movie, episode and item/app transitions. Establish whether native data avoids separate server login; otherwise retain RM-011's lookup and shared-user limits.
 - [ ] Qualify ordinary-user installation/pairing, notification/accessibility access, Android TV restricted settings, permission loss, reboot, sleep/wake and reconnect. Separate ADB-assisted grants from ordinary setup; check screen-reader/button-remapper coexistence, resource use and remote responsiveness under RM-018.
@@ -160,7 +163,7 @@ The 7 December audit used local simulations and Chrome. Both playback fixes pass
 
 ## 📋 TiviMate delivery gates
 
-The finite ADB-first trial was approved under [RM-006](#rm-006-decide-on-the-banner-observer-prototype). RM-020 now covers a separate native session diagnostic. Persistent collection depends on measured feasibility and safety; permanent helpers and new presentation require separate approval.
+The [finite ADB trial](#rm-006-decide-on-the-banner-observer-prototype) and [native session checks](#rm-020-establish-what-adb-and-a-device-companion-can-observe) are separate evidence. Neither establishes reliable bannerless tuning. Persistent collection and presentation changes need separate approval.
 
 ### RM-007: Build and qualify the banner observer
 
@@ -205,9 +208,8 @@ The finite ADB-first trial was approved under [RM-006](#rm-006-decide-on-the-ban
 ### RM-032: Review publication scope
 
 - [x] **Scope reviewed — 27 December 2026.** Proposed only the card, media model and browser tests. No sensitive markers found in those additions. The three approved files were pushed to main in [37542f2](https://github.com/NetworkMD87/NMD-Media-Card/commit/37542f22472de74c1293531414e47a68198e61c3). No push workflow ran.
-- [x] **Local privacy pass — 27 December 2026.** Generalised field examples and retained detailed evidence privately. No history changes.
-- [x] **Publication approved — 27 December 2026.** Scope covers documentation, sample data, test fixtures and the local guidance exclusion. The proposed tree passed 34 model tests, 42 browser checks and 131 local link checks. Earlier revisions remain accessible.
-- [ ] Review brand and font redistribution terms under [RM-014](#rm-014-prepare-a-supported-distribution). Obtain approval for exact paths, wording and Git actions. A current-file correction does not remove earlier public history.
+- [x] **Privacy cleanup published — 27 December 2026.** [6f8201f](https://github.com/NetworkMD87/NMD-Media-Card/commit/6f8201fca6ee835ecce5c2903f9c031f5776c107) generalised examples, documentation and fixtures. The candidate passed 34 model tests, 42 browser checks and 131 link checks. Earlier revisions remain accessible.
+- [ ] Before further publication, check the complete outgoing changes, author metadata and approved wording. [RM-014](#rm-014-prepare-a-supported-distribution) tracks unresolved asset rights.
 
 ### RM-014: Prepare a supported distribution
 
@@ -250,7 +252,7 @@ The finite ADB-first trial was approved under [RM-006](#rm-006-decide-on-the-ban
 
 - [x] **Locally verified — 12 October 2026.** Corrected empty-gap provenance and independent artwork freshness; historical claims were reconciled.
   26 model and 30 browser checks plus independent model review passed; source is committed as `4c1bab6`. Installed HA acceptance remains under RM-011/RM-013. [Fix evidence](VERIFICATION.md#stale-metadata-correction--12-october-2026).
-  The [staged item-change defect](#rm-025-prevent-old-programme-details-after-an-item-change) remains open.
+  The later [item-change regression](#rm-025-prevent-old-programme-details-after-an-item-change) was fixed and passed a separate installed transition check.
 
 ### RM-006: Decide on the banner-observer prototype
 
