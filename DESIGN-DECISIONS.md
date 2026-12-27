@@ -25,6 +25,10 @@ Standard Home Assistant media-player entities, configured explicitly per room. N
 
 The featured room remains selected while active. Otherwise the first playing, paused, buffering, or app/on device in configuration order is selected. Inactive devices appear as concise status text. A missing or unknown device is not described as idle.
 
+## Native media diagnostic — 27 December 2026
+
+The owner prefers an original NMD companion. A separate [local diagnostic](VERIFICATION.md#physical-tivimate-diagnostic--27-december-2026) identified the fields exposed in one sample. Keep the existing card and Home Assistant configuration unchanged. A production companion, transport, pairing, controls and any permanent access remain open decisions after [RM-020](ROADMAP.md#rm-020-establish-what-adb-and-a-device-companion-can-observe).
+
 ## Still proposals or unresolved
 
 - Visual configuration editor, extra controls, expansion and alternative layouts for many simultaneous devices.

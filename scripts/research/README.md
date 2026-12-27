@@ -9,7 +9,7 @@ The snippets expect an existing interactive Python session and deliberately cont
 - `xtream-single-guide-probe.py` expects the same reviewed first channel entry and private login variables; it requests at most four guide listings and prints field counts.
 - `xtream-guide-display.py` reads the retained guide entries and private login variables to display redacted titles and scheduled times without a network request. These schedule intervals are not the live playback position.
 
-Channel selection/filtering is not automated here. The live test used the single Main Event UHD/4K-labelled entry. Two F1 UHD entries remain ambiguous; never assume the first result identifies the watched channel. All request snippets refuse redirects, bound response size and omit exception URLs from their output.
+Channel selection/filtering is not automated here. One test lookup returned a unique entry. Another returned two plausible entries. Never assume the first result identifies the current channel. All request snippets refuse redirects, bound response size and omit exception URLs from their output.
 
 The accompanying test scripts use synthetic values and mocked network access. Run only these tests for offline validation:
 

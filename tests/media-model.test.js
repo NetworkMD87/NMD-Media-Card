@@ -244,7 +244,7 @@ test('fresh Silo catalogue metadata replaces stale displayed text while retainin
 test('creates a Silo lookup identity only for confirmed playback and includes its active child', () => {
   const device = configured();
   const silo = stateEntity('playing', {
-    app_name: 'Silo', media_content_id: 'episode:123', active_child: 'media_player.shield_2',
+    app_name: 'Silo', media_content_id: 'episode:123', active_child: 'media_player.example_child',
   });
   const identity = siloPlaybackIdentity(device, silo);
   assert.equal(typeof identity, 'string');
@@ -265,10 +265,10 @@ test('creates a Silo lookup identity only for confirmed playback and includes it
 test('Current titles omit missing programme details across apps without losing playback data', () => {
   for (const app_name of ['Silo', 'Plex', 'Emby', 'TiviMate', 'Other']) {
     for (const state of ['playing', 'paused', 'buffering']) {
-      const attrs = { app_name, media_title: 'Shelby Oaks', media_position: 1814,
-        media_duration: 5452, supported_features: 16385 };
+      const attrs = { app_name, media_title: 'Example Feature', media_position: 900,
+        media_duration: 3600, supported_features: 16385 };
       const result = buildDevice(configured(), stateEntity(state, attrs));
-      assert.equal(result.title, 'Shelby Oaks');
+      assert.equal(result.title, 'Example Feature');
       assert.equal(result.detail, null);
       assert.equal(result.artwork, null);
       assert.ok(result.progress);

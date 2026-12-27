@@ -30,8 +30,8 @@
 <script type="module">
   import '../nmd-media-card.js';
   const a = 'media_player.sample_lounge', b = 'media_player.sample_den';
-  const config = {type:'custom:nmd-media-card',devices:[{entity:a,name:'Living room'},{entity:b,name:'Snug'}]};
-  const playing = (entity,app,title,picture) => ({entity_id:entity,state:'playing',attributes:{friendly_name:entity===a?'Living room':'Snug',app_name:app,media_title:title,entity_picture:picture,media_duration:2890,media_position:1122,media_position_updated_at:new Date().toISOString(),supported_features:16385}});
+  const config = {type:'custom:nmd-media-card',devices:[{entity:a,name:'Lounge'},{entity:b,name:'Den'}]};
+  const playing = (entity,app,title,picture) => ({entity_id:entity,state:'playing',attributes:{friendly_name:entity===a?'Lounge':'Den',app_name:app,media_title:title,entity_picture:picture,media_duration:2890,media_position:1122,media_position_updated_at:new Date().toISOString(),supported_features:16385}});
   const first = playing(a,'Plex','The Last Horizon','/demo/horizon.svg');
   Object.assign(first.attributes,{media_series_title:'The Last Horizon',media_season:1,media_episode:4,media_title:'Into the Blue'});
   const second = playing(b,'Emby','A Place Beyond','/demo/beyond.svg');

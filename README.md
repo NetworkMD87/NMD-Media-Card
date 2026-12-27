@@ -4,7 +4,7 @@ A custom Home Assistant card for seeing what's playing around the house in one p
 
 One room takes the main spot, with artwork, programme details and playback controls. Other active rooms appear underneath; tap one to bring it into view. When nothing is playing, the card stays visible so you can still see the status of your devices.
 
-**This is an early development version.** It has been tested locally with sample data. Initial live Home Assistant checks on one Shield showed the card's idle view, Plex playback status, artwork and progress, and TiviMate playback status with working pause/resume controls. TiviMate programme metadata and broader compatibility remain unverified. There is no stable release or HACS installation yet.
+**This is an early development version.** It has been tested locally with sample data. Initial live Home Assistant checks on one Shield showed the card's idle view, Plex playback status, artwork and progress, and TiviMate playback status with working pause/resume controls. A [TiviMate 6.0.0 Android session](VERIFICATION.md#tivimate-session-and-player-routing--27-december-2026) showed a programme and channel. Delivery of those fields to the card remains unverified. The card does not require a diagnostic app. There is no stable release or HACS installation yet.
 
 ## Manual installation
 
@@ -26,9 +26,9 @@ Replace the example entities with your own media players:
 type: custom:nmd-media-card
 devices:
   - entity: media_player.example_lounge
-    name: Living room
+    name: Lounge
   - entity: media_player.example_den
-    name: Snug
+    name: Den
 ```
 
 Add as many devices as you need. The card uses the Home Assistant entities you list in `devices`. If several integrations expose the same TV or streaming device, choose one entity with the playback information you want to use. Home Assistant must already have the TV or streaming device set up as a media player.
@@ -54,7 +54,7 @@ Some entities can tell you that an app is open without knowing whether it's play
 type: custom:nmd-media-card
 devices:
   - entity: media_player.example_android_tv
-    name: Living room
+    name: Lounge
     state_source: app
 ```
 
@@ -107,7 +107,7 @@ To change the address, key or catalogue profile later, use **Reconfigure** on th
 
 The card displays information supplied by Home Assistant. It doesn't play or relay video, and it can't fill in titles, artwork or channel details that an integration doesn't provide.
 
-Further real-device testing is still needed for Plex and Emby. Silo compatibility and TiviMate channel information are also unconfirmed. If an integration reports old information, the card may still show it, although it clears details when playback ends and handles detected app changes.
+Further real-device testing is still needed for Plex and Emby. Silo compatibility and reliable TiviMate channel updates in Home Assistant remain open. If an integration reports old information, the card may still show it, although it clears details when playback ends and handles detected app changes.
 
 The minimum supported Home Assistant version hasn't been established yet. Further live dashboard testing, phone and tablet testing, a visual configuration editor and HACS distribution are still ahead. The [roadmap](ROADMAP.md) tracks remaining work and the next decision; the [verification notes](VERIFICATION.md) record the local checks and initial live results.
 

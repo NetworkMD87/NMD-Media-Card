@@ -76,7 +76,7 @@ await test('Silo lookup results from an earlier A-to-B-to-A transition are disca
   assert(r.querySelector('.title').textContent==='Fresh series A','latest A result displayed');
 });
 await test('Silo enrichment checks the active child and quietly skips when not configured', async () => {
-  const silo=entity(a,'playing',{app_name:'Silo',media_content_id:'episode:child',active_child:'media_player.shield_2'});
+  const silo=entity(a,'playing',{app_name:'Silo',media_content_id:'episode:child',active_child:'media_player.example_child'});
   let resolve;
   const r=setup({[a]:silo,[b]:entity(b,'off')},undefined, {
     callWS:()=>new Promise(done=>{resolve=done;}),
