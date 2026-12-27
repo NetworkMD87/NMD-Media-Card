@@ -1,5 +1,13 @@
 # Verification history
 
+## Companion hardening — 27 December 2026
+
+- **Local model.** 449 assertions passed. Reproduced and fixed older playback events getting through after an undated update and stale positions returning after an item change. Generic simulated Plex, Silo and Emby cases covered movies, episodes, partial fields and late events. No real app compatibility is implied.
+- **Disposable Android TV API 29.** Reproduced loss of metadata when a session started before its first playback state. The corrected build retained observed fields through startup. Preview and cancellation, stop and resume, artwork fallback, 20 rapid metadata changes and 20 session replacements reached the expected final states. Some intermediate updates were skipped. Guide metadata alone cannot confirm playback.
+- **Recovery.** Revocation, process exit, regrant and player restart passed. A sleep test stalled on a guest power query and required a restart. A shorter test verified asleep, awake and subsequent playback changes. A cold boot returned an empty observation before a new session appeared. Temporary access, apps and the disposable emulator were removed.
+- **One instrumented emulator run.** Quiet playback used 1 ms of process CPU over 20 seconds. Separate workload samples ranged from 5.4 to 7.8 MiB of proportional memory. 201 playback callbacks caused no metadata reads or image comparisons. Batching reduced 30 duplicate artwork callbacks to four reads, with no new image candidate. A changing batch converged on the final image. These measurements include test overhead and do not predict physical performance.
+- **Scope.** The updated observer accepts only a synthetic fixture. The physical trials below used an earlier separate build. Sustained sleep, guide tuning and ordinary setup still need [physical qualification](ROADMAP.md#rm-020-establish-what-adb-and-a-device-companion-can-observe). [Home Assistant delivery](ROADMAP.md#rm-015-decide-on-optional-product-improvements) remains a proposal.
+
 ## Companion channel switch — 27 December 2026
 
 - **Physical test, Android API 30 and TiviMate 6.0.0.** The owner confirmed a channel switch and return. The companion used one session subscription throughout.

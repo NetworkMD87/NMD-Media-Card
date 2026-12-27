@@ -4,7 +4,7 @@ Last updated: 2026-12-27
 
 ## 🎯 Next up
 
-**Companion** — [RM-031](#rm-031-prototype-native-playback-events) recorded two channel changes during one switch and return. The next [RM-020 trial](#rm-020-establish-what-adb-and-a-device-companion-can-observe) needs owner approval and a test window to compare successful guide tuning, browsing without tuning and cancellation. Temporary access has ended.
+**Companion** — [RM-031](#rm-031-prototype-native-playback-events) passed local and emulator checks. The revised build accepts only a synthetic player. Before the [next physical trial](#rm-020-establish-what-adb-and-a-device-companion-can-observe), agree the test window and temporary access with the owner, then prepare a TiviMate-only build. No device access remains.
 
 **When viewing can be interrupted** — Check [missing Plex artwork](#rm-011-finish-plex-silo-and-emby-validation) on the configured player and active child, then finish [installed card checks](#rm-030-optimise-bundled-assets).
 
@@ -19,10 +19,11 @@ Last updated: 2026-12-27
 ### RM-031: Prototype native playback events
 
 - [x] **Feasibility — 27 December 2026.** The [snapshot diagnostic](VERIFICATION.md#physical-tivimate-diagnostic--27-december-2026) exposed programme and channel candidates. The [artwork sample](VERIFICATION.md#physical-artwork-sample--27-december-2026) established a channel logo only.
-- [x] **Local model — 27 December 2026.** 390 assertions passed for synthetic playback, partial fields, rapid changes, obsolete callbacks, independent rooms and artwork reuse. Metadata remains last observed. [Automated evidence](VERIFICATION.md#companion-prototype--27-december-2026).
-- [x] **Disposable Android TV — 27 December 2026.** Initial read, playback callbacks, session changes, revocation, reconnect and cleanup passed with a silent fixture. [Emulator evidence and limits](VERIFICATION.md#companion-prototype--27-december-2026).
+- [x] **Initial prototype — 27 December 2026.** 390 model assertions passed. The disposable Android TV verified playback callbacks, session changes, revocation and reconnect. [Initial automated and emulator evidence](VERIFICATION.md#companion-prototype--27-december-2026).
 - [x] **Passive physical trial — 27 December 2026.** One playing session supplied initial fields. No callbacks arrived during 15 minutes of unchanged playback. Grant revocation and removal verified. [Evidence and limits](VERIFICATION.md#passive-companion-trial--27-december-2026).
-- [ ] Compare the [physical switch results and remaining cases](#rm-020-establish-what-adb-and-a-device-companion-can-observe) before choosing a permanent design. Home Assistant delivery, pairing, controls and retirement of existing paths remain undecided.
+- [x] **Local hardening — 27 December 2026.** 449 model assertions passed. The emulator verified metadata-first startup, rapid changes, permission recovery, short sleep/wake and cold restart. [Regression and workload evidence](VERIFICATION.md#companion-hardening--27-december-2026).
+- [x] **Integration options reviewed — 27 December 2026.** A separate read-only player per paired device is a [proposal](#rm-015-decide-on-optional-product-improvements). No Home Assistant integration or control changes were made in this prototype.
+- [ ] Compare the [physical switch results and remaining cases](#rm-020-establish-what-adb-and-a-device-companion-can-observe) before choosing a permanent design. Transport, pairing, retention, controls and retirement of existing paths need separate decisions.
 
 ---
 
@@ -153,9 +154,9 @@ The 7 December audit used local simulations and Chrome. The RM-025 and RM-026 fi
 - [x] **Inspect five artwork fields — 27 December 2026.** Two identical embedded channel logos and three matching HTTPS references. Access revoked and APK removed. [Physical sample and limits](VERIFICATION.md#physical-artwork-sample--27-december-2026).
 - [x] **Owner-led switch and return — 27 December 2026.** One TiviMate session reported two channel, title and artwork changes. Access and APK removed. [Evidence and limits](VERIFICATION.md#companion-channel-switch--27-december-2026).
 - [ ] Check a natural programme boundary, missed changes and callback timing before making freshness or performance claims. Keep accessibility events, interface markers and periodic capture as separate research requiring approval. Exclude raw dumps, credentials and private URLs.
-- [ ] For TiviMate, test committed playing-channel identity after guide tuning without extra OK presses against RM-007's successful, unchanged and failed/cancelled cases. Catching short banners does not resolve bannerless tuning; focus alone is insufficient.
+- [ ] **Next owner-led TiviMate test.** Compare a successful guide tune without extra OK presses, browsing without a switch and a cancelled or failed tune. Match callbacks to owner-confirmed playback. Record false positives, misses and delay against [RM-007](#rm-007-build-and-qualify-the-banner-observer). Treat indistinguishable outcomes as unknown.
 - [ ] For Plex, inspect title/series/episode, artwork, duration/position, playback state and usable item identity for a movie, episode and item/app transitions. Establish whether native data avoids separate server login; otherwise retain RM-011's lookup and shared-user limits.
-- [ ] Qualify ordinary-user installation/pairing, notification/accessibility access, Android TV restricted settings, permission loss, reboot, sleep/wake and reconnect. Separate ADB-assisted grants from ordinary setup; check screen-reader/button-remapper coexistence, resource use and remote responsiveness under RM-018.
+- [ ] Qualify ordinary-user installation, pairing, access restrictions, permission recovery, reboot, sustained sleep/wake and reconnect on physical devices. The [emulator checks](VERIFICATION.md#companion-hardening--27-december-2026) used temporary ADB-assisted access. Check screen-reader and button-remapper coexistence, resource use and remote responsiveness under RM-018.
 - [ ] Produce a capability matrix per app/device/version: fields/events, ADB versus ordinary-app access, permissions, timing, reliability, missing cases and setup cost. Keep current, last-observed and unknown data distinct; reject obsolete results and preserve RM-012 isolation.
   Decision gate: compare demonstrated value with installation/maintenance cost; recommend ADB only, a narrow companion, a hybrid or no viable source. Permanent services, HA pairing/authentication, central protected enrichment and new card behaviour need separate owner decisions.
 
@@ -209,6 +210,7 @@ The [finite ADB trial](#rm-006-decide-on-the-banner-observer-prototype) and [nat
 
 - [x] **Scope reviewed — 27 December 2026.** Proposed only the card, media model and browser tests. No sensitive markers found in those additions. The three approved files were pushed to main in [37542f2](https://github.com/NetworkMD87/NMD-Media-Card/commit/37542f22472de74c1293531414e47a68198e61c3). No push workflow ran.
 - [x] **Privacy cleanup published — 27 December 2026.** [6f8201f](https://github.com/NetworkMD87/NMD-Media-Card/commit/6f8201fca6ee835ecce5c2903f9c031f5776c107) generalised examples, documentation and fixtures. The candidate passed 34 model tests, 42 browser checks and 131 link checks. Earlier revisions remain accessible.
+- [x] **Initial companion findings published — 27 December 2026.** [bbbd84a](https://github.com/NetworkMD87/NMD-Media-Card/commit/bbbd84a2dfefe2b5ed5ce931228804573f1fae7e) updated only the roadmap and verification history. The prototype remains private.
 - [ ] Before further publication, check the complete outgoing changes, author metadata and approved wording. [RM-014](#rm-014-prepare-a-supported-distribution) tracks unresolved asset rights.
 
 ### RM-014: Prepare a supported distribution
@@ -236,8 +238,8 @@ The [finite ADB trial](#rm-006-decide-on-the-banner-observer-prototype) and [nat
 - [ ] **Deferred — original NMD logo.** Replace the missing HA integration icon with original NMD artwork. Design pending.
 - [ ] **Room selection proposal:** Let a newly playing room replace an automatically featured app-only room. Keep a room the user explicitly selected while it remains active. Agree the behavior before changing the [current selection rule](DESIGN-DECISIONS.md#first-local-implementation-boundaries).
 - [ ] **Unapproved:** assess a visual card editor, extra controls, expansion and alternative layouts for many active devices. Rooms are still listed in the card YAML. The optional Silo connection has its own Home Assistant setup. [Design boundaries](DESIGN-DECISIONS.md#still-proposals-or-unresolved).
-- [ ] After RM-031 and RM-020, assess permanent companion benefits: faster playback/progress, other-app metadata, device pairing, connection/permission/freshness health, privacy-conscious diagnostics, supported playback/seek/next/previous actions and automation signals tied to confirmed playback.
-  Prefer a small optional companion feeding the existing card only if evidence supports it; these are candidates, not promises. Broader interfaces, controls and workflows need separate scope/experience approval.
+- [ ] **Companion proposal.** After [RM-031](#rm-031-prototype-native-playback-events) and [RM-020](#rm-020-establish-what-adb-and-a-device-companion-can-observe), evaluate a separate read-only Home Assistant player per paired device without permanent ADB. Preserve existing control targets. Compare freshness, setup effort, resource use and viewing-data retention before choosing a transport.
+  Other-app metadata, connection and permission health, progress, diagnostics, controls and automation signals tied to confirmed playback remain candidates requiring separate approval.
 
 ---
 
