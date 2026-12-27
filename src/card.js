@@ -1,4 +1,5 @@
-import { normalizeConfig, buildDevice, chooseFeatured, formatTime, siloPlaybackIdentity } from './media-model.js';
+import { normalizeConfig, buildDevice, chooseFeatured, formatTime, siloPlaybackIdentity,
+  playerFields, progressFor } from './media-model.js';
 import { styles } from './styles.js';
 
 // Register at document scope: @font-face inside a shadow root is not portable.
@@ -49,6 +50,7 @@ export class NmdMediaCard extends HTMLElement {
     this.shadowRoot.append(style, this._card, this._announcement);
     this._previous = new Map();
     this._lastEntities = new Map();
+    this._refreshProgress = () => this._updateProgress();
     this._waiting = new Set();
     this._siloLookups = new Map();
     this._pending = new Set();
@@ -72,28 +74,54 @@ export class NmdMediaCard extends HTMLElement {
 
   set hass(hass) {
     this._hass = hass;
+    const offline = hass?.connected === false;
+    const silo = Array.isArray(hass?.config?.components) && hass.config.components.includes('nmd_silo');
+    let changed = offline !== this._disconnected || silo !== this._siloEnabled;
+    this._disconnected = offline;
+    this._siloEnabled = silo;
     // HA may reconnect before replacing its cached player objects.
     for (const {entity} of this._config?.devices ?? []) {
-      if (hass?.connected === false) this._waiting.add(entity);
-      else if (hass?.states?.[entity] !== this._lastEntities.get(entity)) this._waiting.delete(entity);
+      const last = this._lastEntities.get(entity);
+      const current = hass?.states?.[entity];
+      if (offline) this._waiting.add(entity);
+      else if (current !== last?.source) this._waiting.delete(entity);
+      if (!this._offline(entity) && !this._matches(last, current, entity)) changed = true;
     }
-    if (hass?.connected === false) this._clearSiloLookups();
+    if (!changed) return;
+    if (offline) this._clearSiloLookups();
     else this._updateSiloMetadata();
     this._update();
   }
   get hass() { return this._hass; }
+
+  _matches(last, current, entity) {
+    return last && last.source === current && last.state === current?.state
+      && last.platform === this._hass?.entities?.[entity]?.platform
+      && playerFields.every(field => Object.is(last.fields[field],current?.attributes?.[field]));
+  }
 
   _offline(entity) {
     return this._hass?.connected === false || this._waiting.has(entity);
   }
 
   connectedCallback() {
-    // Tick only the progress display; state and controls always come from HA.
-    if (!this._timer) this._timer = setInterval(() => this._updateProgress(), 1000);
+    document.addEventListener('visibilitychange',this._refreshProgress);
+    this._inView = true;
+    if (typeof IntersectionObserver !== 'undefined') {
+      this._observer = new IntersectionObserver((entries, observer) => {
+        if (observer !== this._observer) return;
+        this._inView = entries[entries.length - 1].isIntersecting;
+        this._updateProgress();
+      });
+      this._observer.observe(this);
+    }
     this._updateSiloMetadata();
     this._update();
   }
   disconnectedCallback() {
+    document.removeEventListener('visibilitychange',this._refreshProgress);
+    this._observer?.disconnect();
+    this._observer = null;
     clearInterval(this._timer);
     this._timer = null;
     this._clearSiloLookups();
@@ -109,12 +137,15 @@ export class NmdMediaCard extends HTMLElement {
         const cached = previous ?? buildDevice(device, states[device.entity]);
         return {...cached, statusLabel:'Disconnected', offline:true};
       }
-      this._lastEntities.set(device.entity, states[device.entity]);
-      const value = buildDevice(device, states[device.entity], {
-        previous,
-        platform: this._hass?.entities?.[device.entity]?.platform,
-        siloMetadata: this._siloLookups.get(device.entity)?.metadata ?? null,
-      });
+      const source = states[device.entity];
+      const last = this._lastEntities.get(device.entity);
+      const siloMetadata = this._siloLookups.get(device.entity)?.metadata ?? null;
+      if (previous && last?.siloMetadata === siloMetadata && this._matches(last,source,device.entity)) return previous;
+      const platform = this._hass?.entities?.[device.entity]?.platform;
+      const fields = {};
+      for (const field of playerFields) fields[field] = source?.attributes?.[field];
+      this._lastEntities.set(device.entity, {source, state:source?.state, platform, siloMetadata, fields});
+      const value = buildDevice(device, source, {previous, platform, siloMetadata});
       this._previous.set(device.entity, value);
       return value;
     });
@@ -127,10 +158,8 @@ export class NmdMediaCard extends HTMLElement {
 
   _updateSiloMetadata() {
     if (!this.isConnected || !this._config || this._hass?.connected === false) return;
-    const enabled = Array.isArray(this._hass?.config?.components)
-      && this._hass.config.components.includes('nmd_silo');
     const players = new Map();
-    if (enabled) {
+    if (this._siloEnabled) {
       for (const device of this._config.devices) {
         const entity = this._hass?.states?.[device.entity];
         const platform = this._hass?.entities?.[device.entity]?.platform;
@@ -372,16 +401,22 @@ export class NmdMediaCard extends HTMLElement {
   }
 
   _updateProgress() {
-    if (!this._progress || !this._config) return;
-    const {entity,elapsed,duration,track,fill} = this._progress;
-    const device = this._config.devices.find(item => item.entity === entity);
-    if (!device) return;
-    const previous = this._previous.get(entity);
-    const view = this._offline(entity) ? previous : buildDevice(device,this._hass?.states?.[entity], {
-      previous:this._previous.get(entity), platform:this._hass?.entities?.[entity]?.platform,
-    });
+    const view = this._progress && this._previous.get(this._progress.entity);
+    // Only advance timing accepted with this item, even if the host mutates its state in place.
+    const attributes = this._lastEntities.get(this._progress?.entity)?.fields;
+    const playing = view?.progress && view.status === 'playing' && !this._offline(view.entity);
+    if (playing) view.progress = progressFor(attributes,view.status);
+    const ticking = playing && view.progress && view.progress.position < view.progress.duration
+      && typeof attributes.media_position_updated_at === 'string'
+      && Number.isFinite(Date.parse(attributes.media_position_updated_at))
+      && this.isConnected && !document.hidden && this._inView;
+    if (ticking && !this._timer) this._timer = setInterval(this._refreshProgress,1000);
+    if (!ticking && this._timer) {
+      clearInterval(this._timer);
+      this._timer = null;
+    }
     if (!view?.progress) return;
-    if (previous) previous.progress = view.progress;
+    const {elapsed,duration,track,fill} = this._progress;
     elapsed.textContent = formatTime(view.progress.position);
     duration.textContent = formatTime(view.progress.duration);
     fill.style.width = `${view.progress.percent}%`;

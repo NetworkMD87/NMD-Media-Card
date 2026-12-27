@@ -128,7 +128,83 @@ await test('Card fits 320, 400, 455 and 520 px with long metadata',async()=>{con
 await test('Keyboard focus remains on playback control during and after service request',async()=>{const r=setup({[a]:entity(a),[b]:entity(b,'off')});let release;hass.callService=()=>new Promise(resolve=>{release=resolve;});r.querySelector('.control').focus();r.querySelector('.control').click();assert(r.activeElement===r.querySelector('.control'),'focus while pending');assert(r.activeElement.getAttribute('aria-disabled')==='true','pending accessible');release();await tick();assert(r.activeElement===r.querySelector('.control'),'focus after request');});
 await test('Unknown application names cannot use inherited object properties as logo URLs',()=>{for(const app of ['constructor','__proto__','toString']){const r=setup({[a]:entity(a,'playing',{app_name:app}),[b]:entity(b,'off')});assert(r.querySelector('.app').textContent===app,'name fallback');assert(!r.querySelector('.app img'),'no inherited logo');}});
 await test('A previous configuration service error does not appear on the new configuration',async()=>{const r=setup({[a]:entity(a),[b]:entity(b,'off')});let reject;hass.callService=()=>new Promise((resolve,fail)=>{reject=fail;});r.querySelector('.control').click();card.setConfig({devices:[b]});reject(new Error('old configuration'));await tick();assert(!r.querySelector('[role=alert]'),'stale request error suppressed');});
-await test('Disconnect clears the progress timer; reconnect starts one timer',()=>{setup({[a]:entity(a),[b]:entity(b,'off')});assert(card._timer,'timer active');card.remove();assert(card._timer===null,'timer cleared');document.getElementById('fixture').append(card);assert(card._timer,'timer restarted');});
+await test('Disconnect clears the progress timer; reconnect starts one timer',()=>{setup({[a]:entity(a,'playing',{media_position_updated_at:new Date().toISOString()}),[b]:entity(b,'off')});assert(card._timer,'timer active');card.remove();assert(card._timer===null,'timer cleared');document.getElementById('fixture').append(card);assert(card._timer,'timer restarted');});
+await test('Unrelated changes reuse both rooms and keep the latest service handler',async()=>{
+  const r=setup({[a]:entity(a),[b]:entity(b,'off')});
+  const initial=card._views;
+  let target;
+  card.hass={...hass,states:{...states,'light.a':{state:'on'}},callService:async(d,s,data)=>{target=data.entity_id;}};
+  assert(card._views===initial,'unrelated update recomputed rooms');
+  states[b]=entity(b,'paused',{media_title:'Second'});
+  refresh();
+  assert(card._views[0]===initial[0] && card._views[1].title==='Second','only changed room rebuilt');
+  card.hass={...hass,callService:async(d,s,data)=>{target=data.entity_id;}};
+  r.querySelector('.control').click();
+  assert(target===a,'new service handler');
+  await tick();
+  card.hass={...hass,entities:{[a]:{platform:'androidtv_remote'}}};
+  assert(card._views[0].status==='app','platform changed');
+});
+await test('Inactive or static progress needs no timer',()=>{
+  const stamp={media_position_updated_at:new Date().toISOString()};
+  setup({[a]:entity(a),[b]:entity(b,'off')});
+  assert(!card._timer,'no timestamp');
+  for(const state of ['idle','paused','off','buffering']){
+    states[a]=entity(a,state,stamp);refresh();assert(!card._timer,state);
+  }
+  states[a]=entity(a,'playing',{...stamp,media_position:100});refresh();
+  assert(!card._timer,'complete');
+  states[a]=entity(a,'playing',stamp);refresh();
+  assert(card._timer,'playing');
+  card.hass={...hass,connected:false};assert(!card._timer,'disconnected');
+  refresh();assert(!card._timer,'waiting for fresh data');
+});
+await test('A timer cannot adopt timing from a pending item change',()=>{
+  const r=setup({[a]:entity(a,'playing',{media_content_id:'first',media_position_updated_at:new Date().toISOString()}),[b]:entity(b,'off')});
+  Object.assign(states[a].attributes,{media_content_id:'second',media_position:81});
+  card._updateProgress();
+  assert(r.querySelector('[role=progressbar]').getAttribute('aria-valuenow')==='30','keep last validated timing');
+  refresh();
+  assert(r.querySelector('[role=progressbar]').getAttribute('aria-valuenow')==='81','new timing after update');
+});
+await test('Offscreen progress stops and resumes without another HA update',async()=>{
+  const r=setup({[a]:entity(a,'playing',{media_position_updated_at:new Date().toISOString()}),[b]:entity(b,'off')});
+  const waitFor=async condition=>{
+    for(let i=0;i<60 && !condition();i++)await new Promise(resolve=>requestAnimationFrame(resolve));
+    assert(condition(),'timer did not track intersection');
+  };
+  card.scrollIntoView();
+  await waitFor(()=>!!card._timer);
+  const control=r.querySelector('.control');
+  card.style.display='none';
+  await waitFor(()=>!card._timer);
+  card.style.display='';
+  card.scrollIntoView();
+  await waitFor(()=>!!card._timer);
+  assert(control===r.querySelector('.control'),'same playback control');
+});
+await test('Silo component changes invalidate a cached player even without a new state',async()=>{
+  const r=setup({[a]:entity(a,'playing',{app_name:'Silo',media_content_id:'episode:stable'}),[b]:entity(b,'off')},undefined,{
+    components:[],callWS:async()=>({state:'ready',attributes:{source_entity:a,source_content_id:'episode:stable',source_active_child:null,
+      media_series_title:'Example series',media_episode_title:'Episode',media_season:1,media_episode:1}})});
+  hass.config.components.push('nmd_silo');refresh();await tick();
+  assert(wsCalls.length===1 && r.querySelector('.title').textContent==='Example series','loaded');
+  hass.config.components.length=0;refresh();
+  assert(r.querySelector('.title').textContent==='Example film','cleared');
+});
+await test('Visibility suspends ticks and catches up immediately',()=>{
+  const now=Date.now,start=now();
+  try {
+    Date.now=()=>start;
+    const r=setup({[a]:entity(a,'playing',{media_position_updated_at:new Date(start).toISOString()}),[b]:entity(b,'off')});
+    const hide=hidden=>{Object.defineProperty(document,'hidden',{configurable:true,value:hidden});document.dispatchEvent(new Event('visibilitychange'));};
+    hide(true);assert(!card._timer,'hidden');
+    Date.now=()=>start+8000;
+    hide(false);assert(card._timer && r.querySelector('[role=progressbar]').getAttribute('aria-valuenow')==='38','resume');
+    Date.now=()=>start+80000;card._updateProgress();
+    assert(!card._timer,'stop at end');
+  } finally {delete document.hidden;Date.now=now;}
+});
 card?.remove();
 await test('Staged programme updates stay clean across refreshes and timer ticks',()=>{
   const old={media_series_title:'Old show',media_title:'Old episode',media_episode:3,media_content_id:'old'};

@@ -177,6 +177,10 @@ function identifyApp(device, attributes, platform) {
 
 const metadataFields = ['media_title', 'media_content_id', 'media_series_title', 'media_season',
   'media_episode', 'media_episode_title', 'media_channel', 'media_artist', 'media_album_name'];
+// Also detect attributes changed in place by a dashboard host.
+export const playerFields = [...metadataFields, 'friendly_name', 'app_name', 'app_id',
+  'assumed_state', 'active_child', 'entity_picture', 'supported_features',
+  'media_duration', 'media_position', 'media_position_updated_at'];
 function rawMetadata(attributes) {
   return metadataFields.map(field => attributes[field] ?? null);
 }
@@ -226,7 +230,7 @@ function metadataDetail(attributes) {
   return null;
 }
 
-function progressFor(attributes, state, now) {
+export function progressFor(attributes, state, now = Date.now()) {
   const duration = finiteNumber(attributes.media_duration);
   let position = finiteNumber(attributes.media_position);
   if (duration === null || duration <= 0 || position === null || position < 0) return null;
